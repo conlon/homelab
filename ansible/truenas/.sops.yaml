@@ -1,0 +1,7 @@
+creation_rules:
+  # Fully encrypted: every value in a *.sops.yml file under inventory/ is
+  # encrypted (key names stay readable). Either recipient can decrypt.
+  - path_regex: (^|/)inventory/.*\.sops\.ya?ml$
+    age: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
+    pgp: '77B66B06D2E06C5E776F4F92C7314867B986373D'
+    encrypted_regex: .*

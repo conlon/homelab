@@ -1,0 +1,43 @@
+---
+# Snapshot tiers applied to every dataset in a host's `truenas_snapshot_datasets`
+# (set per host in the sops-encrypted inventory/host_vars/<host>.sops.yml).
+#
+# Each tier gets its own naming-schema prefix. Pull replication selects
+# snapshots by schema, so the backup box can keep each tier for its own
+# lifetime. Don't rename a prefix once replication uses it: that breaks the
+# incremental chain.
+#
+# Times are the box's local time. The daily tier runs after the nightly backup
+# jobs. Weekday uses TrueNAS's convention (7 = Sunday).
+truenas_snapshot_tiers:
+  - prefix: auto-hourly
+    lifetime_value: 2
+    lifetime_unit: day
+    minute: "0"
+    hour: "*"
+    day: "*"
+    weekday: "*"
+  - prefix: auto-daily
+    lifetime_value: 14
+    lifetime_unit: day
+    minute: "30"
+    hour: "4"
+    day: "*"
+    weekday: "*"
+  - prefix: auto-weekly
+    lifetime_value: 8
+    lifetime_unit: week
+    minute: "0"
+    hour: "5"
+    day: "*"
+    weekday: "7"
+  - prefix: auto-monthly
+    lifetime_value: 2
+    lifetime_unit: month
+    minute: "30"
+    hour: "5"
+    day: "1"
+    weekday: "*"
+
+# Default: no datasets. Hosts opt in through their sops host_vars.
+truenas_snapshot_datasets: []

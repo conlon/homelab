@@ -1,0 +1,38 @@
+ansible_host: ENC[AES256_GCM,data:ZyygukzTE36zhOkWTg==,iv:azGTGWFLCfcCyW1+CQN19o8oxWouSko1HpkIGMAg2a8=,tag:yqtOlRxJeKkT87dVIFIN7A==,type:str]
+sops:
+    age:
+        - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBoSkp4Tk51TmlxdHgySW9T
+            b3crUmw4eW9HQU1iZUZRUW5Qam5hSFZaY1hjCi92SUlaaC91LzRsdlVCa3YxQVg5
+            MEt3aW1wdFJNU0pPU1B1ODZrSXFiaEUKLS0tIFVLajNoZStFNEFndThCMVBqNFF5
+            V3JmMWwwZmtUQUcxNmpXWkNTSEY1VGcKTweaWoL475bKBi9t1hi7UythSmIYExpP
+            zlgdUuW7WphczufKODxjYRDrzBjdVLP2YY0IqHk62PiIYjTXtLxXsA==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-06T19:22:53Z"
+    mac: ENC[AES256_GCM,data:/MEsrTaN+DerGvoeofev6+Axq/R85unewVNu9gK9nrbL99mW4rKU57Afx4SstOf1zB6In+QtYlU0lalrNY4EG/qLw1l3aGDBvQ3OB0YXxo8nVFZylnL8vLv056V/1Kuqh5Z9US1r6g9I6+dQ+k9tj9Sh11b6uFZ2F9+5vTI2wPw=,iv:+51PfQlqUAjgwkIoMcH+2wQvXcW2HFZVcWFOgNKyUus=,tag:e7QJ0jVMgCNDDNaFxEEsBw==,type:str]
+    pgp:
+        - created_at: "2026-12-06T19:22:53Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMAzSN9uM2UoaDARAAiLGMSreD5nIB3OqkCZ3/rcOte9/NlsuQZy5w/GdLy6Vj
+            Uhp+bGwAcR+iSi4Qd8azADQtv1uHQvBBSX+J6wp7UJhdMGDw6OwMb5SFmZrkoWsR
+            xDXtFNvsKDGAUQn8cFSrsG2pMKdNBrINSkB+r6llzoh8nEeS6Vxe9rEcpOSA0FDz
+            lVogQASy59o2mYKb9K80iJiQazocqMh0rghy1PC8o6U7Q2m2EU1/+zRVq6eWEnsP
+            rbe6Ndh+hYDRXo4pbgRHnAi4XtTTf2N589nOJeqCUR61bKmlhgkrJL0cTeftnafU
+            Nigl70LQDjtim6UGDiSpvrfh3us1swKlRakBcz8P1HYQBzvBYg2lfAe6XdjRvdmK
+            AkKrsApXnl5zdcESYSp/T/nQxT/WcvuCLsVHNRTcszNBuKeDkLuh8e0NxqL0oVBu
+            ynKCNTad8NgmybOH8z698FzxCRfFeIjKWdonzZFRxw7bFu79YjAPhRq1KM5g8hXl
+            zTc5yjcuaH06DErkEesy8RWP1x2qHQxCC6lniduIJCIJTdKLa5FKd/+VbyflHZ5Z
+            Lsz4js2s+aOjrHyJLv6Fx4CEA4RnjkqFlKuI1G+gqyFYDV5urTGn08hrUur4Dl+h
+            7Qs2vSVE+W4A9RFwW/mvV53+ePwh96vn67vawkjYY+zldzv2scCF3arBjbkzetbU
+            ZgEJAhAlzSBzAVArJXxNZJIGl7AqdtkwuQQ+BeiEsRYtbEVQ45Qd5KbMzFq+6DrX
+            fb6CK/+wV99zJUSw57I6yBIe7Mke89RhAMk7CRu5uM+9aJ5YomQ57FrIAtLuw4y0
+            3kBKbR1TVg==
+            =Nsty
+            -----END PGP MESSAGE-----
+          fp: 77B66B06D2E06C5E776F4F92C7314867B986373D
+    encrypted_regex: .*
+    version: 3.12.2
