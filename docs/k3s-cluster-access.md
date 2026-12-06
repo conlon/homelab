@@ -98,4 +98,4 @@ master, so you keep HA failover.
   certs and does **not** touch your Mac. Re-running the playbook is not the fix.
 - Certs expire ~yearly. If the laptop cert expired, the others likely will soon;
   a periodic `systemctl restart k3s` (or a scheduled rotation) keeps them fresh.
-- SSH user for the Pis may differ; the NAS is `michael@truenas:4242`.
+- SSH user for the Pis may differ; reach the NAS with `ssh truenas` (user and port are in `~/.ssh/config`).
