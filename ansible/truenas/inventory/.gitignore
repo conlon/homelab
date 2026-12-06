@@ -1,0 +1,4 @@
+# Per-host vars name private datasets: only the sops-encrypted form may be
+# committed. A plaintext host_vars file is ignored so it can't leak by accident.
+host_vars/*
+!host_vars/*.sops.yml

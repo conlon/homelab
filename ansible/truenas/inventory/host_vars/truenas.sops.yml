@@ -1,0 +1,44 @@
+ansible_host: ENC[AES256_GCM,data:6K5zjvN7buUHl4lEHw==,iv:c6DuW0xeZHOtwEfj9obqQsLF/0/d4aMJNqq5wWh8Qeo=,tag:y07fQZqx2FHhRihKLIrtmA==,type:str]
+# Datasets that get the snapshot tiers from group_vars/truenas_servers.yml.
+truenas_snapshot_datasets:
+    - ENC[AES256_GCM,data:o/AN+jcHiew4JjU=,iv:812gfwZFqioI2BdoYUHLFWRhhwqIOmZ7tf2ukjoIhHs=,tag:TFtMDytBn5UeAxFl2DEDDQ==,type:str]
+    - ENC[AES256_GCM,data:hdsd0yrRO/QmYGc=,iv:2OP9uRQ89SkUcDYBzvCF18x9x8hVGDF96ywGKRckV3E=,tag:qZl6bfexamkexLGWcCWWag==,type:str]
+    - ENC[AES256_GCM,data:fqYnma9XD+o=,iv:RIBE3surtLI3yZzZspOifZwp5QsagPVvjwhFvM+UA6A=,tag:zumIjFkbB5R3k/i3wAGf4A==,type:str]
+    - ENC[AES256_GCM,data:4iAJlgIW4yafpmU0N5gCWnU+,iv:mxEuRh21/l7e9cY+bi2GnBz5f3cpgCWXia5mcbG/dDo=,tag:AaYa1qE/9gOLetnz/8r+pg==,type:str]
+sops:
+    age:
+        - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBBNGVxWlBQczdjOHNQM3ZO
+            cjdiei9EcXJzVTFGUG1ycU5zQnh0WktmVkZvCmwwOEJLS1BYSFVYdlF4RzV3c09L
+            Z2hSMFNUVnp0TjYwR0MyaElRbW1MaG8KLS0tIHJPbWVzNUdDeStidFZObTZxUGkx
+            bWExcEZkVHNBN1Q2MFI4cmNoRFp0TG8KcRFpbgFWIU/vfIw3ZTjK8CixtRUHBVU/
+            auwysQVFanU25fjjeiHGKIphgAe1YbnRHX1YoCtsJST6tXNM6O/azg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-06T19:22:53Z"
+    mac: ENC[AES256_GCM,data:8O2BPom1NFAlu2RPRWRbK3fw1JcjtuJxIDLPqM8NuWfJVIFGYr4htzIOgBN1uWQg/09El/gv5EbDLWQ4EbHGUAhPK09FGFMjDquNup0KxILXSvYOpqD0hVnW8PuhgPrs/QARNAaHGufI7zj0DepSXfKjauvTjnTTTdbEuXBGC6Q=,iv:kSG7cFnFfsbRh0a4NHfVBijAx+r2ilGKR3EUsuld7vk=,tag:eosIZVVrbUox/2b89vt3UQ==,type:str]
+    pgp:
+        - created_at: "2026-12-06T19:22:53Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMAzSN9uM2UoaDARAAhpd6lotvyZRhepQrkWhMGEpd+LcirP0LjlwemmZ+o1ec
+            ESC63blXiT3/En9IfMIPfRnaxFQbeHIRzOplNfzrscN+Sb4Uke/NPDXrQ5yV/K3k
+            fPUBmD3LRCmurnX3ierZ6rp9CGb5g2oG0G6kb3lxueckRo5Q7jlv467wjeddAm2a
+            UdJf2QGcAibWO/OJ1JUzaQMQogqj9ulfeGZl5ZM6XWPeyA2nEMEqK23FjnmqtXHS
+            VinXuHLeMkd+kvhHZiyCAQ0IB05RFkJoMPAXt+2QJaQSBqaDhqI4RP0KT9tppC/h
+            7TnWtYOBSJgTMn/jY2wu/xFk80TKzCg30ZJqW7R4hhANOifBPF+KtRjCLPKyxZyT
+            d63B6vyDrqaYVHRlftSrqkIQ5Wel2AAY/4kJ1Jr3TYvHkfboRJcvv7YZRxtrsD2T
+            dUPbyIrj8yAeuJJvl92QKx7Xc52RbCfORhfqekbXJeAegG0iXqNelYaHdv+1nJ50
+            yzLWOJaXXQtYFxijAQLOATcOoBnnH4oVnODT+ofvsY+eE3gZuhU0NtbKezUGCibB
+            bQKCqQmE1SgSrf9kFo2BSySdRoqe2JL8EW/FTpZQK95roLbtyH64QLrHRDUmDdbA
+            NU02Un9v6+LpystCx5KZYrCB68Wwbd3CHoky+48/IGi8uGIni0mZuaAbE+NAaj/U
+            aAEJAhBd+GwckNtk3SSK2W+CB2VJI0LcZTvOhAfkWroIRCDU/Qumdk+jCCMVbgo1
+            gTViwVI4hMVRuQ8pD5j5cxOaGxAfOwRjdr5TNxkyFXHDfV2A2ewTaxVftyjYRVLP
+            eNETDL62ncIs
+            =X77V
+            -----END PGP MESSAGE-----
+          fp: 77B66B06D2E06C5E776F4F92C7314867B986373D
+    encrypted_regex: .*
+    version: 3.12.2

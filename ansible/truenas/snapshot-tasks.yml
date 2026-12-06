@@ -1,0 +1,47 @@
+---
+# Periodic snapshot tasks on the TrueNAS boxes: every dataset in the host's
+# `truenas_snapshot_datasets` gets one task per tier in `truenas_snapshot_tiers`.
+#
+# Changes go one dataset at a time, so `dataset` is required:
+#   ansible-playbook snapshot-tasks.yml -l truenas -e dataset=<pool/dataset> --check --diff
+#   ansible-playbook snapshot-tasks.yml -l truenas -e dataset=<pool/dataset>
+# `-e dataset=all` applies every listed dataset (use only after each was applied once).
+#
+# Existing tasks are matched by dataset + naming-schema prefix and updated in
+# place, so tasks created by hand with the same prefixes are adopted, not duplicated.
+# Tasks with other schemas are left untouched. This playbook never deletes a task.
+- name: Periodic snapshot tasks
+  hosts: truenas_servers
+  gather_facts: false
+  tasks:
+    - name: Require an explicit dataset (or "all")
+      ansible.builtin.assert:
+        that:
+          - dataset is defined
+          - dataset == 'all' or dataset in truenas_snapshot_datasets
+        fail_msg: >-
+          Pass -e dataset=<one of this host's truenas_snapshot_datasets> or
+          -e dataset=all.
+        quiet: true
+
+    - name: Snapshot task per dataset and tier
+      arensb.truenas.pool_snapshot_task:
+        match:
+          dataset: "{{ item.0 }}"
+          name_format: "^{{ item.1.prefix }}-"
+        dataset: "{{ item.0 }}"
+        recursive: true
+        lifetime_value: "{{ item.1.lifetime_value }}"
+        lifetime_unit: "{{ item.1.lifetime_unit }}"
+        name_format: "{{ item.1.prefix }}-%Y-%m-%d_%H-%M"
+        allow_empty: true
+        enabled: true
+        minute: "{{ item.1.minute }}"
+        hour: "{{ item.1.hour }}"
+        day: "{{ item.1.day }}"
+        month: "*"
+        weekday: "{{ item.1.weekday }}"
+      loop: "{{ truenas_snapshot_datasets | product(truenas_snapshot_tiers) | list }}"
+      loop_control:
+        label: "{{ item.0 }} {{ item.1.prefix }}"
+      when: dataset == 'all' or item.0 == dataset
