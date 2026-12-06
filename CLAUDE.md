@@ -53,8 +53,8 @@ Node inventory — names → IPs and the `master`/`node`/`vm`/`nas` groups — l
 `ansible/k3s-config/inventory/k8s/hosts.yml`. Check it before guessing hosts.
 
 - **SSH user is `pi`** for the Raspberry Pi nodes (k0–k5), with passwordless
-  sudo. VMs (ava, kami, kyoko, n0/n1/n2) may use a different user. The NAS is
-  `michael@truenas:4242`.
+  sudo. VMs (ava, kami, kyoko, n0/n1/n2) may use a different user. Reach the NAS
+  with `ssh truenas`; its user and port live in `~/.ssh/config`, not in this repo.
 - **The API endpoint `192.168.86.19:6443` is a kube-vip VIP — no host owns it.**
   The real control-plane nodes are **k0 (.20), ava (.7), n0 (.26)**
   (`kubectl get nodes -l node-role.kubernetes.io/control-plane`); k3s runs there,
