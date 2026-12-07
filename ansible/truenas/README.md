@@ -12,10 +12,12 @@ the REST API, which TrueNAS has deprecated.
 | `inventory/hosts.yml` | Host names only |
 | `inventory/group_vars/truenas_servers.yml` | Shared policy: snapshot tiers (schedule, lifetime, naming-schema prefix) |
 | `inventory/group_vars/truenas_servers.sops.yml` | **Fully sops-encrypted.** Shared connection settings (SSH user, port) |
-| `inventory/host_vars/<host>.sops.yml` | **Fully sops-encrypted.** Per-host address and dataset list |
+| `inventory/host_vars/<host>.sops.yml` | **Fully sops-encrypted.** Per-host address, dataset list and paths |
+| `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
+| `fan-curve.yml` | PR4100 fan curve: script plus its cron job, on hosts that set `truenas_fan_curve_dir` |
+| `files/pr4100-fan-curve.py` | The fan curve script |
 
 Addresses, ports, users and dataset names never appear in plaintext in this repo.
-| `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
 
 Only `*.sops.yml` files are allowed in `inventory/host_vars/`; anything else
 there is gitignored.
@@ -50,6 +52,39 @@ ansible-playbook snapshot-tasks.yml -l truenas -e dataset=<pool/dataset>
 - **Known limitation:** when the module *updates* an existing task's schedule,
   it sends only the changed schedule fields. Review the `--check` output and
   confirm the task in the UI after any schedule change.
+
+## PR4100 fan curve
+
+The PR4100's case fan is driven by a microcontroller on an internal serial
+port, which TrueNAS doesn't know about. Left alone it holds the fan at 80%.
+`files/pr4100-fan-curve.py` runs every minute as root from a TrueNAS cron job.
+It reads the disk temperatures from the kernel's `drivetemp` sensors and sets
+the fan from a step table with hysteresis:
+
+| Hottest disk | Fan |
+| -- | -- |
+| ≤ 40°C | 40% |
+| ≤ 43°C | 55% |
+| ≤ 46°C | 75% |
+| above | 100% |
+
+It falls back to 100% if a disk temperature is missing, the board or CPU runs
+hot, the fan stalls, or the controller rejects the command. It needs no network,
+so the fan keeps working wherever the box is. With `TEXTFILE_DIR` set, it also
+writes metrics (disk temperatures, fan duty and rpm, board and CPU temperature)
+for node-exporter's textfile collector.
+
+The script is root-owned and lives on a pool dataset (`truenas_fan_curve_dir`,
+encrypted host var) so TrueNAS updates don't remove it. Copying it needs sudo:
+
+```sh
+ansible-playbook fan-curve.yml -l truenas_bak --check --diff -K
+ansible-playbook fan-curve.yml -l truenas_bak -K
+```
+
+`--tags cron` limits a run to the cron job, which needs no sudo. The job is
+matched by its description, so a hand-made job with the same description is
+adopted rather than duplicated.
 
 ## Access
 
