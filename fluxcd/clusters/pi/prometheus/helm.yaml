@@ -172,20 +172,10 @@ spec:
               resources:
                 requests:
                   storage: 30Gi
-        additionalScrapeConfigs:
-          - job_name: prox0-node
-            static_configs:
-              - targets:
-                  - 192.168.86.4:9100
-                labels:
-                  instance: prox0
-                  host: prox0
-          # prox1 hosts the n0-n2 VM k3s nodes. node-exporter (installed via
-          # ansible) exposes its CPU coretemp and NVMe temp through node_hwmon_temp_celsius.
-          - job_name: prox1-node
-            static_configs:
-              - targets:
-                  - 192.168.86.6:9100
-                labels:
-                  instance: prox1
-                  host: prox1
+        # Out-of-cluster scrape targets (prox0, prox1, truenas-bak) live in a
+        # sops-encrypted Secret so host addresses stay out of this public repo.
+        # Edit with: sops prometheus/additional-scrape-configs-secret.sops.yaml
+        additionalScrapeConfigsSecret:
+          enabled: true
+          name: prometheus-additional-scrape-configs
+          key: scrape-configs.yaml

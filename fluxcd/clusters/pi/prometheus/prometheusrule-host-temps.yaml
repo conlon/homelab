@@ -53,7 +53,7 @@ spec:
 
         # --- Drive temperature -------------------------------------------------
         - alert: DriveTemperatureHigh
-          expr: hdd_temperature_celsius > 65 or node_hwmon_temp_celsius{job="prox1-node", chip=~".*nvme.*"} > 60
+          expr: hdd_temperature_celsius{job!~"prox0-node|truenas-bak-node"} > 65 or node_hwmon_temp_celsius{job="prox1-node", chip=~".*nvme.*"} > 60
           for: 10m
           labels:
             severity: warning
@@ -62,7 +62,7 @@ spec:
             description: "Drive {{ $labels.drive }}{{ $labels.sensor }} on {{ $labels.node }}{{ $labels.host }} has exceeded 65°C for 10m (SMART spec max is typically 70°C). Pi SSDs idle at 55-60°C; sustained reads push them past 70°C. Likely a read-heavy workload: Longhorn backups/rebuilds, or a pod at its memory limit re-reading evicted file cache (flaresolverr at 512Mi did this at ~270 MB/s). Check per-pod container_fs_reads_bytes_total. If reads are idle, suspect cooling."
 
         - alert: DriveTemperatureCritical
-          expr: hdd_temperature_celsius > 70 or node_hwmon_temp_celsius{job="prox1-node", chip=~".*nvme.*"} > 70
+          expr: hdd_temperature_celsius{job!~"prox0-node|truenas-bak-node"} > 70 or node_hwmon_temp_celsius{job="prox1-node", chip=~".*nvme.*"} > 70
           for: 2m
           labels:
             severity: critical
@@ -70,10 +70,34 @@ spec:
             summary: "Drive temperature critical on {{ $labels.node }}{{ $labels.host }} ({{ $value | printf \"%.0f\" }}°C)"
             description: "Drive {{ $labels.drive }}{{ $labels.sensor }} on {{ $labels.node }}{{ $labels.host }} has exceeded 70°C for 2m — above spec. The June 2026 outage was driven by SSDs running this hot."
 
+        # Spinning disks (main TrueNAS pool via prox0, and the PR4100 backup box) use
+        # their own, lower thresholds: HDDs are rated to ~60°C, wear faster above ~50°C,
+        # and these pools have a history of running hot. The SSD rules above exclude
+        # these jobs.
+        - alert: HddTemperatureHigh
+          expr: hdd_temperature_celsius{job=~"prox0-node|truenas-bak-node"} > 50
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "HDD temperature high on {{ $labels.host }} ({{ $value | printf \"%.0f\" }}°C)"
+            description: "Disk {{ $labels.serial }} on {{ $labels.host }} has exceeded 50°C for 10m. Check the fan curve (pr4100_fan_duty_percent / prox0 hdd-fan-curve) and airflow; heavy replication or scrubs raise disk temps."
+
+        - alert: HddTemperatureCritical
+          expr: hdd_temperature_celsius{job=~"prox0-node|truenas-bak-node"} > 55
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "HDD temperature critical on {{ $labels.host }} ({{ $value | printf \"%.0f\" }}°C)"
+            description: "Disk {{ $labels.serial }} on {{ $labels.host }} has exceeded 55°C for 2m, close to the ~60°C rating. Fans should already be at 100%; if they are, pause heavy I/O (replication, scrub) and check cooling."
+
         # --- Collector / target down -------------------------------------------
-        # prox0/prox1 host node_exporter unreachable.
+        # prox0/prox1/truenas-bak host node_exporter unreachable. truenas-bak becomes
+        # unreachable from the cluster once it moves offsite, until it is reachable
+        # over Twingate/Tailscale; adjust this rule at the move.
         - alert: HostNodeExporterDown
-          expr: up{job=~"prox.-node"} == 0
+          expr: up{job=~"prox.-node|truenas-bak-node"} == 0
           for: 5m
           labels:
             severity: warning
@@ -144,3 +168,36 @@ spec:
           annotations:
             summary: "Pi disk-temp-exporter stale on {{ $labels.instance }}"
             description: "The disk-temp-exporter textfile on {{ $labels.instance }} hasn't updated in over 10m — drive temps for this Pi are not being collected (timer likely dead)."
+
+    # PR4100 (truenas-bak) fan curve. The PMC fan controller is driven by a root cron
+    # script every minute (ansible/truenas/fan-curve.yml); it writes a node-exporter
+    # textfile. If the script stops, the PMC holds its last duty, which may be the
+    # quiet 40% baseline, so staleness matters.
+    - name: pr4100.fan
+      rules:
+        - alert: PR4100FanFailsafe
+          expr: pr4100_fan_failsafe{job="truenas-bak-node"} == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PR4100 fan curve is in failsafe (fan at 100%)"
+            description: "The fan curve script on truenas-bak forced 100% for 5m: missing disk temps, hot board/CPU, a stalled fan or a PMC write error. Run the script by hand on the box to see the reason."
+
+        - alert: PR4100FanCurveStale
+          expr: time() - node_textfile_mtime_seconds{job="truenas-bak-node", file=~".*pr4100-fan-curve.prom"} > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PR4100 fan curve has not run for 5m+"
+            description: "pr4100-fan-curve.prom on truenas-bak is stale. The cron job may be disabled or failing; the fan stays at its last duty. Disk temperature alerts still apply."
+
+        - alert: PR4100FanRpmLow
+          expr: pr4100_fan_rpm{job="truenas-bak-node"} < 400
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "PR4100 fan speed low ({{ $value }} rpm)"
+            description: "The truenas-bak case fan reports under 400 rpm for 5m: stalled or blocked. The disks have no other cooling."
