@@ -16,3 +16,4 @@ resources:
   - ingress-alertmanager.yaml
   - alertmanager-discord-secret.sops.yaml
   - grafana-arr-api-keys-secret.sops.yaml
+  - additional-scrape-configs-secret.sops.yaml
