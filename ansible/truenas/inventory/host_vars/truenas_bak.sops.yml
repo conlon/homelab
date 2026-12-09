@@ -1,4 +1,5 @@
 ansible_host: ENC[AES256_GCM,data:ZyygukzTE36zhOkWTg==,iv:azGTGWFLCfcCyW1+CQN19o8oxWouSko1HpkIGMAg2a8=,tag:yqtOlRxJeKkT87dVIFIN7A==,type:str]
+truenas_fan_curve_dir: ENC[AES256_GCM,data:bLMpoXg3a3zVjGEAS+jiXJOw,iv:qPuHrgdhJCSYjyPKF0FbM26v0QTUg+otugsDxP0ClHA=,tag:chPteNJHumKwpLYchzLbxw==,type:str]
 sops:
     age:
         - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
@@ -10,8 +11,8 @@ sops:
             V3JmMWwwZmtUQUcxNmpXWkNTSEY1VGcKTweaWoL475bKBi9t1hi7UythSmIYExpP
             zlgdUuW7WphczufKODxjYRDrzBjdVLP2YY0IqHk62PiIYjTXtLxXsA==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-06T19:22:53Z"
-    mac: ENC[AES256_GCM,data:/MEsrTaN+DerGvoeofev6+Axq/R85unewVNu9gK9nrbL99mW4rKU57Afx4SstOf1zB6In+QtYlU0lalrNY4EG/qLw1l3aGDBvQ3OB0YXxo8nVFZylnL8vLv056V/1Kuqh5Z9US1r6g9I6+dQ+k9tj9Sh11b6uFZ2F9+5vTI2wPw=,iv:+51PfQlqUAjgwkIoMcH+2wQvXcW2HFZVcWFOgNKyUus=,tag:e7QJ0jVMgCNDDNaFxEEsBw==,type:str]
+    lastmodified: "2026-12-07T17:26:31Z"
+    mac: ENC[AES256_GCM,data:HLYw2RPh39KruK9MCtTdz+doEFO0OgJxc6yfHeNfn/QvTzwBWVX0tzTBfXMl4ex1UHlq+r8X35iywwdUIMvWp+SxFhFm+U971XHJpFoaqLLUC017lVTKThWf2rEawuPZXkg2yNpXZXYM5P5GcYR8WSRo1a4B8OBeFaUCE2vbMz0=,iv:mJG8Mm0XR/LkdZho6th64FDGMzxgAIZ+zryze6/Uo/Q=,tag:PlcR3e+UAxJIXHsqJCW+xQ==,type:str]
     pgp:
         - created_at: "2026-12-06T19:22:53Z"
           enc: |-

@@ -1,0 +1,112 @@
+---
+# PR4100 fan curve: deploys files/pr4100-fan-curve.py and the every-minute root
+# cron job that runs it. Applies only to hosts that define `truenas_fan_curve_dir`
+# (an encrypted host var: a root-only directory on a pool dataset, so the script
+# survives TrueNAS updates). Other hosts are skipped.
+#
+# Copying a root-owned script needs sudo, so pass -K:
+#   ansible-playbook fan-curve.yml -l truenas_bak --check --diff -K
+#   ansible-playbook fan-curve.yml -l truenas_bak -K
+#
+# The cron job is found by its description prefix, so a job created by hand
+# with the same description is adopted and updated in place, never duplicated.
+- name: PR4100 fan curve
+  hosts: truenas_servers
+  gather_facts: false
+  vars:
+    fan_curve_script: "{{ truenas_fan_curve_dir }}/pr4100-fan-curve.py"
+    # node-exporter reads this through a read-only bind mount.
+    fan_curve_metrics_dir: "{{ truenas_fan_curve_dir }}/metrics"
+    fan_curve_description: PR4100 fan curve
+    fan_curve_cron:
+      user: root
+      command: >-
+        TEXTFILE_DIR={{ fan_curve_metrics_dir }}
+        /usr/bin/python3 {{ fan_curve_script }}
+      description: "{{ fan_curve_description }}"
+      schedule: {minute: "*", hour: "*", dom: "*", month: "*", dow: "*"}
+      stdout: true    # true = don't mail stdout (one line per minute)
+      stderr: false   # false = mail stderr (failsafe and errors)
+      enabled: true
+  tasks:
+    - name: Skip hosts without a fan curve
+      ansible.builtin.meta: end_host
+      when: truenas_fan_curve_dir is not defined
+      tags: [always]
+
+    - name: Script directory (root only)
+      tags: [files]
+      ansible.builtin.file:
+        path: "{{ truenas_fan_curve_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+
+    - name: Metrics directory (world-readable, for node-exporter)
+      tags: [files]
+      ansible.builtin.file:
+        path: "{{ fan_curve_metrics_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Fan curve script (root-owned; root runs it)
+      tags: [files]
+      ansible.builtin.copy:
+        src: files/pr4100-fan-curve.py
+        dest: "{{ fan_curve_script }}"
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+
+    - name: Look up the cron job
+      tags: [cron]
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - cronjob.query
+          - '{{ [["description", "^", fan_curve_description]] | to_json }}'
+      register: fan_curve_query
+      changed_when: false
+      check_mode: false
+
+    - name: Parse the lookup
+      tags: [cron]
+      ansible.builtin.set_fact:
+        fan_curve_existing: "{{ fan_curve_query.stdout | from_json }}"
+
+    - name: Refuse to guess between duplicate cron jobs
+      tags: [cron]
+      ansible.builtin.assert:
+        that: fan_curve_existing | length <= 1
+        fail_msg: >-
+          {{ fan_curve_existing | length }} cron jobs match
+          "{{ fan_curve_description }}". Remove the extras by hand first.
+        quiet: true
+
+    - name: Create the cron job
+      tags: [cron]
+      ansible.builtin.command:
+        argv: [midclt, call, cronjob.create, "{{ fan_curve_cron | to_json }}"]
+      when: fan_curve_existing | length == 0
+
+    - name: Update the cron job if it drifted
+      tags: [cron]
+      vars:
+        current: "{{ fan_curve_existing[0] | dict2items | selectattr('key', 'in', fan_curve_cron.keys() | list) | items2dict }}"
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - cronjob.update
+          - "{{ fan_curve_existing[0].id }}"
+          - "{{ fan_curve_cron | to_json }}"
+      when:
+        - fan_curve_existing | length == 1
+        - current != fan_curve_cron
