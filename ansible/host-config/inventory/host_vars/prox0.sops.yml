@@ -1,9 +1,10 @@
 bmc_password: ENC[AES256_GCM,data:Na2ovG2U5QxqaxXjWXWzKgQoPg==,iv:TUF35T0liNY8iuH9OLUHBUxHyioXiOiDPL7fAhV/2fc=,tag:fDHIF1QtOTPkf5mYFfLVGw==,type:str]
 bmc_url: ENC[AES256_GCM,data:ip6hZRKFmfYlt2zMlrreDT4rcFA=,iv:u8PLrUPj02rjwkLpbGKJP4uyBjeJtJcIXETOGWO/Tbc=,tag:NrfirEbzltlMCd7AQIYJnA==,type:str]
 bmc_user: ENC[AES256_GCM,data:IbaXkwk=,iv:JM9D104Nn4yX9+PaE4fA8xbJNAlOeKVU6nLv6oiNmeM=,tag:i20nx7va0F31iPIcsCgcYQ==,type:str]
+node_exporter_basic_auth_hash: ENC[AES256_GCM,data:8Q7FnjGTkBU/sCkSTAz5ZtruLZNDjMEC2uPq4LYUsE2x6dUo+TclMwiC7Wv/cTYgWpT1b1luo/QfKrjo,iv:s4Z3G6HaAIAYy85hleGCxdXNr4iMuhh4NVJWeODBHjU=,tag:UAge4YD9PbPTYkuZGA2cHA==,type:str]
 sops:
-    lastmodified: "2026-05-10T20:38:34Z"
-    mac: ENC[AES256_GCM,data:9R9WzLGnTfGCixKa81+LSLCVEojoJdOC0sP1bHqAMiH10clUYDJ2/I98WhcEDw5Yd16S6H4WVu0/rPSPFh/m6orb29VD1rq+q3lLh9JDohckCZQMwvi2tPEzJTlJCZlAqAKcAA4YgCQmGZdNObErWskXszv97HJrP8/hIZoQOW4=,iv:UopGdpNw9i+pP36CPjieja1y2gsp/l2qzBWjBz6/GTI=,tag:f0nO7z+hB84cTSgw4qdxFw==,type:str]
+    lastmodified: "2026-12-10T23:55:14Z"
+    mac: ENC[AES256_GCM,data:DkE3z1YxjI1HV3BlHZnR1iWAghZuvbbjapXBq3GuXslzKMmydjKtXVwGX+4Dm2Nc4ZhYbu9NFLARHmfPXWQHfoVlU6okeKVC8pvhaj+sRgI6LoR/b25PBCoC1rEaqNF856w/UCxlcdECcG1+FSF/919WmNcHwcDeRoG8/vYGlXU=,iv:i/MgKELaZZsToenHv4mE6SV/vg1PEv98j4vdT8cy6HM=,tag:reBRTezKB82c+yOPH4/kjA==,type:str]
     pgp:
         - created_at: "2026-05-10T20:38:34Z"
           enc: |-

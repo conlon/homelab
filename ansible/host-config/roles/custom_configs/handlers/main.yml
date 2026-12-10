@@ -3,3 +3,9 @@
   ansible.builtin.systemd:
     daemon_reload: yes
   become: yes
+
+- name: restart node exporter
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    state: restarted
+  become: yes

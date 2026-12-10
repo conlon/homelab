@@ -1,0 +1,28 @@
+node_exporter_basic_auth_hash: ENC[AES256_GCM,data:UJYpHp3Nbf6NJ3S9cFw6X2bp4Kb1bVI5xIi+NIuNFeL+JssJ/1fGs2GzqlcTOsH2DO7dYqo+kQm0kgTQ,iv:9xMgFsRhG29UJ1wLdFHy26PQu6+pTVNRY5MbJKVylsI=,tag:uGLW+8BKSvxUT8anzHAorw==,type:str]
+sops:
+    lastmodified: "2026-12-10T23:55:14Z"
+    mac: ENC[AES256_GCM,data:RkYVYueGzRCv3bbLD6YDo15Pal3Xyjubuzb0A56OYKsMR0y/r/hNgjyyS6mThBWbUDvWmAC256E8+G488t9uq13k42z8i0/hOLwOaKvIx71M7HxHAWnLOk8z5NkUlvfOeJdzRx5TCduRwCzU06WD8T6wq6cGYZV8YNpQmljns2M=,iv:UTa+gI4Cewm8qh+3XEeU7RNaejMWMysgIOsJLN6fA4M=,tag:+HW8Pjo7JOTfYbG0y/j4aA==,type:str]
+    pgp:
+        - created_at: "2026-12-10T23:55:14Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMAzSN9uM2UoaDAQ/+Ny9seAjVMoVtW3rOHwZdzCRwm4UNp+dqanlWsLohwlpT
+            NiLR9JnhA6190RsFil2iHMINDkLp9KPB3coit/CwdG55RTMl26U+AUO8nZkoiBy4
+            F5tAoaEwyU/DRfBPXpPELsVHiCT6HmMkVqAILOsmESPWyO8LNt1EwH3FUjqD+Xwm
+            H6vt/ur1mlnxCh4rpARAsLEq0O7C3e7EO6nw4TTCHHEywCXm+fMCr61RrXQnjbQ5
+            nyY62zvS20g+jeEUZZGncN1NbvRdfdKZKH1k7oL4O4O4mLZ37khexxuus+S+4zlu
+            up38XYixjrb5TDy72wyqKy83PjpH9aHZ5Ne3JygM9XXXnxyGl8QMPVPpRUURKfEZ
+            QtWF2VsGPUO6YVh6TdCcJcjnTj7oRAWH5JOhIX6ndp3mJP1B+kM5pHrEmRZRHNyi
+            qDNR75w4iorjmb5b2/fEHddkg62m8hj+sAC+tgHCxvpvTphNFSyqvrDc0TZE87o4
+            18VhX2vehvmFKzTd/7BtfH2ugxpN5u5y5l7o6tS/v0UObbASw3Xag8Yr3Tg4ehgx
+            UkgJjLJo9l4yjbNAkKLUxbTnmQ4nl/H+6EuXqVoBHfjQDpo+WArt4YL2JFeOQZzX
+            D92rrjmbke9k1ss49/pWCZV9AvipO1sqxsdfrCg9ypBj5tt8BRTJTvlJl4TByfDU
+            ZgEJAhBWPGmstz3T7rVPcrnauZ6ebjndZ/9UpMLkTmYCBWZTPiMdflReRx8V+mmh
+            rW/9IFaE8+Bg6XAsG1Pb5jcl7dBxSn04iaY83GwQsK+QvS96G4xmkQzXesm/Tyz6
+            7e5YvHFP5A==
+            =I/S8
+            -----END PGP MESSAGE-----
+          fp: 77B66B06D2E06C5E776F4F92C7314867B986373D
+    unencrypted_suffix: _unencrypted
+    version: 3.12.2

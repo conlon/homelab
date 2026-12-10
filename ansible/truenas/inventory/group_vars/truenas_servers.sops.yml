@@ -1,5 +1,6 @@
 ansible_user: ENC[AES256_GCM,data:inlhTPlSdqZj6OOHhA==,iv:miSuOr6m8B+lXAUFtbr0P1H84eaohAbIGU/S4ox83hs=,tag:bVnDn3NpT86FMqN68FFhmw==,type:str]
 ansible_port: ENC[AES256_GCM,data:ssmmhQ==,iv:VYKaN8N591buigeB2tMKIrV8l3NS60ThHkM4D3WqF+Q=,tag:RXeodbpbhhQFdmBcvJYmdQ==,type:int]
+node_exporter_basic_auth_hash: ENC[AES256_GCM,data:lwg3hb3QVAeNyC7e38dPs7+ht+Q3XcPlEIA7uCBT8cceQU1ePbK3gT0/tXSPJ6IjfWDbMUoJleiMEvty,iv:1mY+ZmPFedeSNVhnXexCGHVe3hVYRmSeP3UMwr8N9/U=,tag:UzODPWxKVSLYO28Gu9kd3Q==,type:str]
 sops:
     age:
         - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
@@ -11,8 +12,8 @@ sops:
             RGNkRXFsbHVqeDBZSGhqWkx0enFNMk0KQGAc2qvF14fexmv+45y8IXFg0esX80fh
             yo7Ozt5hsrBby2gNCpNT5rIQ/gtaqwM8d/8zAFaMIg4vrTMjo//lLg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-06T19:22:53Z"
-    mac: ENC[AES256_GCM,data:hrpuebSM4jparwEGM2ssNRljWV7Bg5YP418fOp5fhy1HnCyGVA75TO9eGRhiRuC6EIEUojKZf4FUmw9z0EOdgwAxZ6bIbg03EkpOdNuY/euUQ9TXDQfHnlhRYGE+TJRzJirTdZlqTxr4KwjI7BL1SswuBU5boPPAxDHzMtgkHEE=,iv:xq4g6bR0BNT55H9NNFgCSDYg+LBobIq0lfUBYykbepY=,tag:kWddwP841S0XV0fn7BYhlA==,type:str]
+    lastmodified: "2026-12-10T23:55:15Z"
+    mac: ENC[AES256_GCM,data:99exd6ZH2ToeK46fQlz5WpT2AKfzqnKzsViz6Z5rnz5RoXKizpvtHU/ubCkmmd7zGuObV/RXGxYsxYf0ezrgArKsY0X9nMeyjz9Kcfkhvcuk18ZP7Rfeb1jv/tyF3PGvzwDRfg+Vd2j741pO9zXnQoDW4/ZwifRGwACZWqIkE2E=,iv:AHFF7MQAY2SpKr4NBS73VXg4mTTJCWpMhBRfBOFBZCs=,tag:pgRvTSpDtFjOs4MGHLIhrg==,type:str]
     pgp:
         - created_at: "2026-12-06T19:22:53Z"
           enc: |-

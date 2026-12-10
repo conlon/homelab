@@ -16,6 +16,7 @@ the REST API, which TrueNAS has deprecated.
 | `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
 | `fan-curve.yml` | PR4100 fan curve: script plus its cron job, on hosts that set `truenas_fan_curve_dir` |
 | `files/pr4100-fan-curve.py` | The fan curve script |
+| `node-exporter.yml` | The node-exporter custom app (compose) with TLS and basic auth on `/metrics` |
 
 Addresses, ports, users and dataset names never appear in plaintext in this repo.
 
