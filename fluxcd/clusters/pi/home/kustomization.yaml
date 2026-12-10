@@ -36,7 +36,6 @@ resources:
   # plex
   - plex
   # misc
-  - sync
   - sync-truenas
   # external services
   - 1-external-dns
