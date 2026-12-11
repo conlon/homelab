@@ -115,13 +115,17 @@ fan share one controller on one serial port, so both take the lock
 `/run/pr4100-pmc.lock` around each exchange. If the lock is ever stuck, the fan curve
 waits 10 seconds and then goes ahead anyway.
 
-A root cron job runs `pr4100-panel.py --daemon` every minute. It exits immediately
-while an instance is running, so it only starts the panel after a boot or a crash.
+The panel runs as the transient systemd service `pr4100-panel` (restarted on
+failure, logs in `journalctl -u pr4100-panel`). A root cron job creates it every
+minute if it isn't active, which covers boots. It can't simply fork from cron: TrueNAS
+runs cron commands inside its job runner, which doesn't leave background processes
+alive. The controller powers up with button interrupts masked (`IMR=00`), so the panel
+sets `IMR=FF` at start.
 
 The button codes (`ISR` replies `20…` for up and `40…` for down) come from community
 scripts. Check them once with `--probe`, which prints raw replies for 30 seconds while
-you press the buttons. Stop the daemon first (`sudo kill $(cat /run/pr4100-panel.pid)`);
-cron restarts it within a minute. `--once` prints every screen to stdout without
+you press the buttons. Stop the service first (`sudo systemctl stop pr4100-panel`);
+cron starts it again within a minute. `--once` prints every screen to stdout without
 touching the serial port.
 
 Deploy the fan curve first (it gained the lock), then the panel:

@@ -21,9 +21,13 @@ Data comes from files the existing jobs already write (no midclt, no network):
   * pr4100-fan-curve.prom: disk temperatures, fan duty and rpm
 plus `zpool list`, the hostname, the IPv4 address and /proc/uptime.
 
-Started by a once-a-minute root cron job with --daemon: if an instance already holds
-PID_LOCK it exits at once, otherwise it detaches and runs. A crash is therefore
-restarted within a minute, and the fan curve never depends on this process.
+Runs in the foreground as the transient systemd service `pr4100-panel`
+(Restart=always, output in `journalctl -u pr4100-panel`). A once-a-minute root cron
+job creates that service with systemd-run when it isn't active, which covers boots.
+TrueNAS runs cron commands inside its own job runner, which doesn't leave background
+processes alive, so the panel must not fork off from cron itself. PID_LOCK keeps a
+second copy (say a --probe run) from polling the buttons at the same time. The fan
+curve never depends on this process.
 
   --probe   print every raw ISR reply for 30 s (press the buttons to see their codes)
   --once    render each screen to stdout and exit (no serial access)
@@ -47,6 +51,9 @@ IDLE_DIM_S = 60        # backlight dims after this long without a press
 IDLE_HOME_S = 120      # and the panel returns to the first (or first problem) screen
 BKL_ON, BKL_DIM = 0x64, 0x0A
 BTN_UP, BTN_DOWN = "20", "40"   # ISR prefixes per the community wdhws scripts; check with --probe
+# Interrupt mask: the PMC only latches button presses into ISR for unmasked sources.
+# It powers up as IMR=00 (all masked); WD OS enabled them at boot.
+IMR_ALL = "IMR=FF"
 REPLICA_MAX_AGE_H = 36          # same threshold as the backup-freshness alert
 
 
@@ -254,6 +261,7 @@ def run(pmc):
     signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
     signal.signal(signal.SIGINT, lambda *_: stop.append(1))
     current, last_press, last_draw, last_isr, lit = home_screen(), time.monotonic(), 0.0, None, True
+    print(f"start: {IMR_ALL} -> {pmc.ask(IMR_ALL)!r}, IMR now {pmc.ask('IMR')!r}", flush=True)
     pmc.backlight(BKL_ON)
     while not stop:
         now = time.monotonic()
@@ -280,8 +288,8 @@ def run(pmc):
 
 
 def probe(pmc):
-    for cmd in ("VER", "CFG", "STA", "IMR", "ISR"):
-        print(f"{cmd:4s} -> {pmc.ask(cmd)!r}")
+    for cmd in ("VER", "CFG", "STA", "IMR", "ISR", IMR_ALL, "IMR"):
+        print(f"{cmd:6s} -> {pmc.ask(cmd)!r}")
     print("Press the panel buttons; printing ISR replies for 30 s (Ctrl-C to stop).")
     end, last = time.monotonic() + 30, None
     while time.monotonic() < end:
@@ -292,36 +300,21 @@ def probe(pmc):
         time.sleep(POLL_S)
 
 
-def single_instance(quiet):
+def single_instance():
     """Hold PID_LOCK for the life of the process; exit if another instance has it."""
     lock = os.open(PID_LOCK, os.O_RDWR | os.O_CREAT, 0o644)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        sys.exit(0 if quiet else "the panel daemon is running: sudo kill $(cat /run/pr4100-panel.pid) first")
-    return lock
-
-
-def daemonize():
-    """Exit if another instance runs; otherwise detach and keep PID_LOCK held."""
-    lock = single_instance(quiet=True)
-    if os.fork():
-        os._exit(0)
-    os.setsid()
-    if os.fork():
-        os._exit(0)
+        sys.exit("another panel process is running (stop it: sudo systemctl stop pr4100-panel)")
     os.ftruncate(lock, 0)
     os.write(lock, f"{os.getpid()}\n".encode())
-    devnull = os.open(os.devnull, os.O_RDWR)
-    for fd in (0, 1, 2):
-        os.dup2(devnull, fd)
     return lock
 
 
 def main():
     ap = argparse.ArgumentParser()
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--daemon", action="store_true")
     mode.add_argument("--probe", action="store_true")
     mode.add_argument("--once", action="store_true")
     args = ap.parse_args()
@@ -332,12 +325,9 @@ def main():
         return
     if os.geteuid() != 0:
         sys.exit("run as root")
-    if args.daemon:
-        _lock = daemonize()  # noqa: F841 (held for the life of the process)
-    else:
-        # --probe and a foreground run hold the same lock, so cron's --daemon
-        # doesn't start a second poller that would swallow the button presses.
-        _lock = single_instance(quiet=False)  # noqa: F841
+    # Held for the life of the process: the service and a --probe run never poll
+    # the buttons at the same time (the second one exits and systemd retries it).
+    _lock = single_instance()  # noqa: F841
     pmc = PMC()
     (probe if args.probe else run)(pmc)
 

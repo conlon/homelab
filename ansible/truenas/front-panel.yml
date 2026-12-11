@@ -13,9 +13,10 @@
 #   ansible-playbook front-panel.yml -l truenas_bak --check --diff -K
 #   ansible-playbook front-panel.yml -l truenas_bak -K
 #
-# The cron job runs the script with --daemon every minute: it exits at once while an
-# instance is running, so it only (re)starts the panel after a boot or a crash. When the
-# script changes, the running instance is stopped and the next minute starts the new one.
+# The panel runs as the transient systemd service `pr4100-panel` (Restart=always; logs
+# in `journalctl -u pr4100-panel`). The every-minute cron job only creates that service
+# when it isn't active, i.e. after a boot. When the script changes, the handler stops
+# the service and the next minute starts the new one.
 - name: PR4100 front panel
   hosts: truenas_servers
   gather_facts: false
@@ -23,16 +24,23 @@
     panel_script: "{{ truenas_fan_curve_dir }}/pr4100-panel.py"
     panel_metrics_dir: "{{ truenas_fan_curve_dir }}/metrics"
     panel_description: PR4100 front panel
+    panel_unit: pr4100-panel
+    # Create the transient service when it isn't active (after a boot, or if it was
+    # stopped). systemd supervises it from there: Restart=always, journal logging.
     panel_cron:
       user: root
       command: >-
-        TEXTFILE_DIR={{ panel_metrics_dir }}
-        LOCAL_DATASETS={{ truenas_panel_local_datasets | default([]) | join(',') }}
-        /usr/bin/python3 {{ panel_script }} --daemon
+        systemctl is-active --quiet {{ panel_unit }} ||
+        { systemctl reset-failed {{ panel_unit }} 2>/dev/null;
+        systemd-run --quiet --unit={{ panel_unit }}
+        --property=Restart=always --property=RestartSec=5
+        --setenv=TEXTFILE_DIR={{ panel_metrics_dir }}
+        --setenv=LOCAL_DATASETS={{ truenas_panel_local_datasets | default([]) | join(',') }}
+        /usr/bin/python3 {{ panel_script }}; }
       description: "{{ panel_description }}"
       schedule: {minute: "*", hour: "*", dom: "*", month: "*", dow: "*"}
       stdout: true
-      stderr: false   # mail stderr (a crash on start)
+      stderr: false   # mail stderr (systemd-run failing)
       enabled: true
   tasks:
     - name: Skip hosts without the admin script directory
@@ -99,12 +107,11 @@
         - current != panel_cron
 
   handlers:
-    # SIGTERM: the panel shows "Shutting down" and exits; cron starts the new
-    # version within a minute. Nothing to stop on a first deploy.
+    # Stops the service (the panel shows "Shutting down"); cron recreates it with the
+    # new script within a minute.
     - name: Stop the running panel
       ansible.builtin.shell: |
-        if [ -s /run/pr4100-panel.pid ]; then
-          kill "$(cat /run/pr4100-panel.pid)" 2>/dev/null || true
-        fi
+        systemctl stop {{ panel_unit }} 2>/dev/null || true
+        systemctl reset-failed {{ panel_unit }} 2>/dev/null || true
       become: true
       changed_when: true
