@@ -109,7 +109,8 @@ spec:
         # ("Drive failure expected in less than 24 hours") while hosting 16 Longhorn
         # replicas, and nothing surfaced it -- disk-temp-exporter had been reading the
         # attribute table every 60s and keeping only the temperature.
-        # MAINTENANCE EXCLUSION until ~2026-10-04 (opened 2026-09-13).
+        # MAINTENANCE EXCLUSION, opened 2026-09-13. First review date (~2026-10-04)
+        # passed with the drive still in service; next review 2027-01-14 (afternoon).
         # k3's SanDisk pSSD reports SMART FAILED with 0% spare blocks. Known, accepted,
         # and already mitigated: Longhorn replicas are evacuated and k3 has
         # allowScheduling=false, so nothing stateful depends on that disk. A replacement
