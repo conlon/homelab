@@ -14,6 +14,3 @@
     - hostname
     - custom_configs
   gather_facts: no
-
-# - name: Run k0s playbook
-#   import_playbook: k0s-ansible/site.yml
