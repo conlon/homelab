@@ -18,6 +18,7 @@ the REST API, which TrueNAS has deprecated.
 | `files/pr4100-fan-curve.py` | The fan curve script |
 | `backup-health.yml` | Backup-box monitoring: metrics script plus its cron jobs, and scheduled SMART self-tests |
 | `files/backup-health.py` | Replica freshness, replication task state and SMART health, as node-exporter textfile metrics |
+| `node-exporter.yml` | The node-exporter custom app (compose) with TLS and basic auth on `/metrics` |
 
 Addresses, ports, users and dataset names never appear in plaintext in this repo.
 

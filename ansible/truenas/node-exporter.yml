@@ -1,0 +1,149 @@
+---
+# node-exporter on the backup box: the TrueNAS custom app `node-exporter` (host
+# network, :9100), with /metrics served over TLS and basic auth.
+#   * a self-signed certificate generated on the box (its key never leaves it).
+#     Prometheus pins it as this job's CA.
+#   * basic-auth user `prometheus`, bcrypt hash from the encrypted group var
+#     `node_exporter_basic_auth_hash`. The password lives only in the Prometheus
+#     scrape-config Secret.
+# The app's compose file is managed here too, including the textfile directory the
+# fan curve and backup-health scripts write to.
+#
+# Applies only to hosts that define `truenas_fan_curve_dir` (the root-only admin
+# directory on a pool dataset). Creating root-owned files needs sudo, so pass -K:
+#   ansible-playbook node-exporter.yml -l truenas_bak --check --diff -K
+#   ansible-playbook node-exporter.yml -l truenas_bak -K
+#
+# The certificate is copied to ~/.cache/homelab-node-exporter-certs/ on the
+# controller, outside the repo, for the Prometheus CA Secret.
+- name: node-exporter app with TLS and basic auth
+  hosts: truenas_servers
+  gather_facts: false
+  vars:
+    ne_app: node-exporter
+    ne_image: quay.io/prometheus/node-exporter:v1.8.2
+    ne_web_dir: "{{ truenas_fan_curve_dir }}/node-exporter-web"
+    ne_textfile_dir: "{{ truenas_fan_curve_dir }}/metrics"
+    ne_cert_fetch_dir: "{{ lookup('env', 'HOME') }}/.cache/homelab-node-exporter-certs"
+    # The image runs as nobody (65534); it needs to read the web config, cert and key.
+    ne_uid: 65534
+    ne_compose:
+      services:
+        node-exporter:
+          image: "{{ ne_image }}"
+          command:
+            - --path.procfs=/host/proc
+            - --path.sysfs=/host/sys
+            - --collector.textfile.directory=/textfile
+            - --web.config.file=/web/web-config.yml
+          network_mode: host
+          pid: host
+          restart: unless-stopped
+          volumes:
+            - /proc:/host/proc:ro
+            - /sys:/host/sys:ro
+            - "{{ ne_textfile_dir }}:/textfile:ro"
+            - "{{ ne_web_dir }}:/web:ro"
+  tasks:
+    - name: Skip hosts without the admin directory
+      ansible.builtin.meta: end_host
+      when: truenas_fan_curve_dir is not defined or node_exporter_basic_auth_hash is not defined
+      tags: [always]
+
+    - name: Web config directory (root, readable by the exporter's group)
+      ansible.builtin.file:
+        path: "{{ ne_web_dir }}"
+        state: directory
+        owner: root
+        group: "{{ ne_uid }}"
+        mode: "0750"
+      become: true
+
+    - name: Self-signed certificate (created once, 10 years)
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - req
+          - -x509
+          - -newkey
+          - rsa:3072
+          - -nodes
+          - -days
+          - "3650"
+          - -subj
+          - "/CN={{ inventory_hostname }}-node-exporter"
+          - -addext
+          - "subjectAltName=IP:{{ ansible_host }}"
+          - -addext
+          - basicConstraints=critical,CA:TRUE
+          - -keyout
+          - "{{ ne_web_dir }}/node-exporter.key"
+          - -out
+          - "{{ ne_web_dir }}/node-exporter.crt"
+        creates: "{{ ne_web_dir }}/node-exporter.crt"
+      become: true
+      register: ne_cert
+
+    - name: Key and certificate permissions
+      ansible.builtin.file:
+        path: "{{ ne_web_dir }}/{{ item }}"
+        owner: root
+        group: "{{ ne_uid }}"
+        mode: "0640"
+      loop: [node-exporter.key, node-exporter.crt]
+      become: true
+      ignore_errors: "{{ ansible_check_mode }}"  # first --check: files don't exist yet
+
+    - name: Web config
+      ansible.builtin.copy:
+        dest: "{{ ne_web_dir }}/web-config.yml"
+        owner: root
+        group: "{{ ne_uid }}"
+        mode: "0640"
+        content: |
+          # Managed by ansible/truenas/node-exporter.yml
+          tls_server_config:
+            cert_file: /web/node-exporter.crt
+            key_file: /web/node-exporter.key
+            min_version: TLS12
+          basic_auth_users:
+            prometheus: {{ node_exporter_basic_auth_hash }}
+      become: true
+      no_log: true
+      register: ne_web_config
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Copy the certificate to the controller (for the Prometheus CA Secret)
+      ansible.builtin.fetch:
+        src: "{{ ne_web_dir }}/node-exporter.crt"
+        dest: "{{ ne_cert_fetch_dir }}/{{ inventory_hostname }}.crt"
+        flat: true
+      become: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Current app compose
+      ansible.builtin.command:
+        argv: [midclt, call, app.config, "{{ ne_app }}"]
+      register: ne_current
+      changed_when: false
+      check_mode: false
+
+    - name: Update the app compose (redeploys the container)
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - -j
+          - app.update
+          - "{{ ne_app }}"
+          - "{{ {'custom_compose_config': ne_compose} | to_json }}"
+      when: (ne_current.stdout | from_json) != ne_compose
+
+    # A changed web config is re-read on each request; a new certificate needs a
+    # restart when the compose didn't change.
+    - name: Restart the app for a new certificate
+      ansible.builtin.command:
+        argv: [midclt, call, -j, app.redeploy, "{{ ne_app }}"]
+      when:
+        - ne_cert is changed
+        - (ne_current.stdout | from_json) == ne_compose

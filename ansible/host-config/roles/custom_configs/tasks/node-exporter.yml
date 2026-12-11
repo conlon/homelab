@@ -1,15 +1,106 @@
 ---
-# prox1 hardware monitoring. Unlike the Pis, prox1 is not a k3s node, so it has
-# no in-cluster node-exporter DaemonSet — install the host package directly
-# (mirrors prox0). Its CPU temp (coretemp) and NVMe temp are both surfaced via
-# hwmon, so node_hwmon_temp_celsius covers both with no textfile collector.
-# Prometheus scrapes it as the `prox1-node` static target (see helm.yaml).
+# Proxmox host hardware monitoring. The Proxmox hosts are not k3s nodes, so they have
+# no in-cluster node-exporter DaemonSet; they run the Debian package instead.
+# Prometheus scrapes them as the `prox0-node` / `prox1-node` jobs (sops-encrypted
+# scrape-config Secret).
+#
+# /metrics is served over TLS with basic auth (node-exporter's --web.config.file):
+#   * a self-signed certificate per host, generated on the host. Its key never
+#     leaves it. Prometheus pins each host's certificate as that job's CA.
+#   * one basic-auth user `prometheus`. The bcrypt hash comes from the encrypted
+#     host var `node_exporter_basic_auth_hash`; the password lives only in the
+#     Prometheus scrape-config Secret.
+# Hosts without that var keep plain HTTP (the tasks below are skipped).
+#
+# Each host's certificate is copied to `node_exporter_cert_fetch_dir` on the
+# controller, outside the repo, so it can be added to the Prometheus CA Secret.
 
 - name: Node exporter | install prometheus-node-exporter
   ansible.builtin.apt:
     name: prometheus-node-exporter
     state: present
   become: yes
+
+- name: Node exporter | TLS and basic auth
+  when: node_exporter_basic_auth_hash is defined
+  become: yes
+  vars:
+    node_exporter_web_dir: /etc/prometheus-node-exporter-web
+    node_exporter_cert_fetch_dir: "{{ lookup('env', 'HOME') }}/.cache/homelab-node-exporter-certs"
+  block:
+    - name: Node exporter | web config directory (readable by the exporter only)
+      ansible.builtin.file:
+        path: "{{ node_exporter_web_dir }}"
+        state: directory
+        owner: root
+        group: prometheus
+        mode: "0750"
+
+    - name: Node exporter | self-signed certificate (created once, 10 years)
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - req
+          - -x509
+          - -newkey
+          - rsa:3072
+          - -nodes
+          - -days
+          - "3650"
+          - -subj
+          - "/CN={{ inventory_hostname }}-node-exporter"
+          - -addext
+          - "subjectAltName=IP:{{ permanent_host_ip }},DNS:{{ inventory_hostname }}"
+          - -addext
+          - basicConstraints=critical,CA:TRUE
+          - -keyout
+          - "{{ node_exporter_web_dir }}/node-exporter.key"
+          - -out
+          - "{{ node_exporter_web_dir }}/node-exporter.crt"
+        creates: "{{ node_exporter_web_dir }}/node-exporter.crt"
+      notify: restart node exporter
+
+    - name: Node exporter | key and certificate permissions
+      ansible.builtin.file:
+        path: "{{ node_exporter_web_dir }}/{{ item }}"
+        owner: root
+        group: prometheus
+        mode: "0640"
+      loop: [node-exporter.key, node-exporter.crt]
+      # In --check the directory and files don't exist yet on a first run.
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Node exporter | web config
+      ansible.builtin.copy:
+        dest: "{{ node_exporter_web_dir }}/web-config.yml"
+        owner: root
+        group: prometheus
+        mode: "0640"
+        content: |
+          # Managed by ansible/host-config (custom_configs/node-exporter.yml)
+          tls_server_config:
+            cert_file: {{ node_exporter_web_dir }}/node-exporter.crt
+            key_file: {{ node_exporter_web_dir }}/node-exporter.key
+            min_version: TLS12
+          basic_auth_users:
+            prometheus: {{ node_exporter_basic_auth_hash }}
+      no_log: true
+      ignore_errors: "{{ ansible_check_mode }}"
+      notify: restart node exporter
+
+    - name: Node exporter | start with the web config
+      ansible.builtin.lineinfile:
+        path: /etc/default/prometheus-node-exporter
+        regexp: '^ARGS='
+        line: 'ARGS="--web.config.file={{ node_exporter_web_dir }}/web-config.yml"'
+      notify: restart node exporter
+
+    - name: Node exporter | copy the certificate to the controller (for the Prometheus CA Secret)
+      ansible.builtin.fetch:
+        src: "{{ node_exporter_web_dir }}/node-exporter.crt"
+        dest: "{{ node_exporter_cert_fetch_dir }}/{{ inventory_hostname }}.crt"
+        flat: true
+      ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Node exporter | enable and start service
   ansible.builtin.systemd:

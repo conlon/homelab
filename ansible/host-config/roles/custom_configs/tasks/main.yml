@@ -80,14 +80,14 @@
   when: inventory_hostname == 'prox0'
   tags: hardware-temps
 
-- name: Include host node-exporter tasks (prox1 only)
+- name: Include host node-exporter tasks (Proxmox hosts)
   ansible.builtin.include_tasks:
     file: node-exporter.yml
     # apply: propagates the tag to the included child tasks so they're selected
     # when running with `--tags hardware-temps` (dynamic includes don't inherit it).
     apply:
       tags: hardware-temps
-  when: inventory_hostname == 'prox1'
+  when: "'proxmox' in group_names"
   tags: hardware-temps
 
 - name: Include disk temp exporter tasks (Pi k3s nodes)
