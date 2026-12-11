@@ -11,7 +11,7 @@ spec:
     - ReadWriteMany
   nfs:
     server: 192.168.86.11
-    path: /mnt/nas/media/photos
+    path: /mnt/nas/photos/immich
   persistentVolumeReclaimPolicy: Retain
   claimRef:
     name: immich-library
