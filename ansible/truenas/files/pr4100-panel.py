@@ -30,6 +30,9 @@ restarted within a minute, and the fan curve never depends on this process.
 """
 import argparse, fcntl, os, re, select, signal, socket, subprocess, sys, termios, time
 
+# Cron runs jobs with PATH=/usr/bin:/bin; zpool, zfs and ip live in /usr/sbin.
+os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin:" + os.environ.get("PATH", "")
+
 DEV = "/dev/ttyS2"
 PMC_LOCK = "/run/pr4100-pmc.lock"
 PID_LOCK = "/run/pr4100-panel.pid"
@@ -277,6 +280,8 @@ def run(pmc):
 
 
 def probe(pmc):
+    for cmd in ("VER", "CFG", "STA", "IMR", "ISR"):
+        print(f"{cmd:4s} -> {pmc.ask(cmd)!r}")
     print("Press the panel buttons; printing ISR replies for 30 s (Ctrl-C to stop).")
     end, last = time.monotonic() + 30, None
     while time.monotonic() < end:
@@ -287,13 +292,19 @@ def probe(pmc):
         time.sleep(POLL_S)
 
 
-def daemonize():
-    """Exit if another instance runs; otherwise detach and keep PID_LOCK held."""
+def single_instance(quiet):
+    """Hold PID_LOCK for the life of the process; exit if another instance has it."""
     lock = os.open(PID_LOCK, os.O_RDWR | os.O_CREAT, 0o644)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        sys.exit(0)
+        sys.exit(0 if quiet else "the panel daemon is running: sudo kill $(cat /run/pr4100-panel.pid) first")
+    return lock
+
+
+def daemonize():
+    """Exit if another instance runs; otherwise detach and keep PID_LOCK held."""
+    lock = single_instance(quiet=True)
     if os.fork():
         os._exit(0)
     os.setsid()
@@ -323,6 +334,10 @@ def main():
         sys.exit("run as root")
     if args.daemon:
         _lock = daemonize()  # noqa: F841 (held for the life of the process)
+    else:
+        # --probe and a foreground run hold the same lock, so cron's --daemon
+        # doesn't start a second poller that would swallow the button presses.
+        _lock = single_instance(quiet=False)  # noqa: F841
     pmc = PMC()
     (probe if args.probe else run)(pmc)
 
