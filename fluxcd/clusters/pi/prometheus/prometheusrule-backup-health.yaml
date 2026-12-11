@@ -1,0 +1,120 @@
+# Backup-box health: replica freshness, replication task failures and disk SMART
+# health. The metrics come from ansible/truenas/files/backup-health.py through the
+# box's node-exporter textfile collector (job truenas-bak-node). The box going dark
+# entirely is covered by HostNodeExporterDown in prometheusrule-host-temps.yaml.
+# Routes to the existing alertmanager-discord receiver via severity labels.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup-health
+  namespace: prometheus
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: backup.replication
+      rules:
+        # Pulls run once a day, so a healthy replica's newest snapshot is at most about
+        # 27h old (snapshot at 04:30, pulled by 08:00). 36h means a nightly run was missed.
+        - alert: BackupReplicaStale
+          expr: time() - zfs_replica_newest_snapshot_timestamp_seconds{job="truenas-bak-node"} > 36 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backup replica {{ $labels.dataset }} is {{ $value | humanizeDuration }} old"
+            description: "The newest snapshot pulled into {{ $labels.dataset }} on {{ $labels.host }} is over 36h old, so at least one nightly replication was missed. Check the replication task in the backup box's UI."
+
+        - alert: BackupReplicaVeryStale
+          expr: time() - zfs_replica_newest_snapshot_timestamp_seconds{job="truenas-bak-node"} > 72 * 3600
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Backup replica {{ $labels.dataset }} is {{ $value | humanizeDuration }} old"
+            description: "No new snapshot has reached {{ $labels.dataset }} on {{ $labels.host }} for over 3 days. The primary keeps weekly snapshots for 8 weeks; past that the incremental base is gone and a full resend is needed."
+
+        - alert: BackupReplicationTaskFailed
+          expr: truenas_replication_task_info{job="truenas-bak-node", state=~"ERROR|FAILED"} == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Replication task '{{ $labels.task }}' is in state {{ $labels.state }}"
+            description: "The last run of '{{ $labels.task }}' on {{ $labels.host }} failed. TrueNAS retries on the next schedule; the error text is in the task's state in the UI."
+
+        - alert: BackupReplicationTaskDisabled
+          expr: truenas_replication_task_info{job="truenas-bak-node", enabled="false"} == 1 or truenas_replication_task_info{job="truenas-bak-node", auto="false"} == 1
+          for: 24h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Replication task '{{ $labels.task }}' is not running on a schedule"
+            description: "'{{ $labels.task }}' on {{ $labels.host }} has been disabled or manual-only for a day. Fine during a seed; otherwise that dataset is no longer being backed up."
+
+    - name: backup.collector
+      rules:
+        - alert: BackupHealthMetricsStale
+          expr: time() - node_textfile_mtime_seconds{job="truenas-bak-node", file=~".*backup-health.prom"} > 3600
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backup-health metrics on {{ $labels.host }} are stale"
+            description: "backup-health.prom hasn't been rewritten for over an hour, so the replica and SMART alerts are blind. Check the 'Backup health metrics' cron job."
+
+        - alert: BackupHealthCollectorFailing
+          expr: backup_health_collector_ok{job="truenas-bak-node"} == 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backup-health collector '{{ $labels.collector }}' is failing on {{ $labels.host }}"
+            description: "The '{{ $labels.collector }}' part of backup-health.py has failed for an hour; its alerts are blind. The cron job's stderr has the error."
+
+    - name: backup.smart
+      rules:
+        - alert: BackupDiskSmartFailed
+          expr: smart_health_passed{job="truenas-bak-node"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Disk {{ $labels.device }} ({{ $labels.serial }}) on {{ $labels.host }} fails SMART"
+            description: "The drive reports its overall SMART health as FAILED. The pool is RAIDZ1: replace the disk before a second one goes."
+
+        - alert: BackupDiskBadSectors
+          expr: smart_attribute_raw{job="truenas-bak-node", attribute=~"Current_Pending_Sector|Offline_Uncorrectable"} > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.device }} on {{ $labels.host }}: {{ $value }} {{ $labels.attribute }}"
+            description: "Unreadable sectors on {{ $labels.serial }}. Run a scrub; if the count stays or grows, plan a replacement."
+
+        - alert: BackupDiskReallocatedSectorsGrowing
+          expr: delta(smart_attribute_raw{job="truenas-bak-node", attribute="Reallocated_Sector_Ct"}[7d]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.device }} on {{ $labels.host }} reallocated {{ $value }} sectors this week"
+            description: "Reallocations on {{ $labels.serial }} are increasing. A rising count predicts failure."
+
+        - alert: BackupDiskSelfTestFailed
+          expr: smart_selftest_last_passed{job="truenas-bak-node"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.device }} on {{ $labels.host }} failed its last {{ $labels.type }}"
+            description: "The most recent SMART self-test on {{ $labels.serial }} did not pass."
+
+        # Short tests run weekly; 10 days without any test means the cron job stopped.
+        - alert: BackupDiskSelfTestOverdue
+          expr: smart_selftest_last_age_hours{job="truenas-bak-node"} > 240
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No SMART self-test on {{ $labels.device }} ({{ $labels.host }}) for {{ $value }}h"
+            description: "The weekly short self-test hasn't run on {{ $labels.serial }} for over 10 days. Check the 'SMART short self-test' cron job."

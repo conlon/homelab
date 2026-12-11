@@ -1,0 +1,108 @@
+---
+# Backup-health monitoring on the backup box: deploys files/backup-health.py and its
+# root cron jobs.
+#   * every 15 min: write replica freshness, replication task state and SMART health
+#     to node-exporter's textfile directory (alert rules live in the Prometheus config)
+#   * weekly short / monthly long SMART self-tests (TrueNAS 25.10 has no SMART test
+#     scheduler of its own)
+#
+# It shares the root-only script directory and the textfile directory with the fan
+# curve, so it applies only to hosts that define `truenas_fan_curve_dir` (an encrypted
+# host var). Other hosts are skipped.
+#
+# Copying a root-owned script needs sudo, so pass -K:
+#   ansible-playbook backup-health.yml -l truenas_bak --check --diff -K
+#   ansible-playbook backup-health.yml -l truenas_bak -K
+#
+# Cron jobs are found by description, so hand-made jobs with the same description are
+# adopted and updated in place, never duplicated.
+- name: Backup health monitoring
+  hosts: truenas_servers
+  gather_facts: false
+  vars:
+    backup_health_script: "{{ truenas_fan_curve_dir }}/backup-health.py"
+    backup_health_metrics_dir: "{{ truenas_fan_curve_dir }}/metrics"
+    backup_health_cron_jobs:
+      - description: Backup health metrics
+        command: >-
+          TEXTFILE_DIR={{ backup_health_metrics_dir }}
+          /usr/bin/python3 {{ backup_health_script }}
+        schedule: {minute: "*/15", hour: "*", dom: "*", month: "*", dow: "*"}
+      # Short test: about 2 minutes per disk. Wednesday, clear of the Sunday scrub and
+      # the 06:00-08:00 replication window.
+      - description: SMART short self-test
+        command: /usr/bin/python3 {{ backup_health_script }} --start-test short
+        schedule: {minute: "0", hour: "2", dom: "*", month: "*", dow: "3"}
+      # Long test: about 15 hours on an 8TB disk, all disks in parallel. Starts after
+      # the replication window so it finishes around midnight.
+      - description: SMART long self-test
+        command: /usr/bin/python3 {{ backup_health_script }} --start-test long
+        schedule: {minute: "0", hour: "8", dom: "15", month: "*", dow: "*"}
+  tasks:
+    - name: Skip hosts without the admin script directory
+      ansible.builtin.meta: end_host
+      when: truenas_fan_curve_dir is not defined
+      tags: [always]
+
+    - name: Backup health script (root-owned; root runs it)
+      tags: [files]
+      ansible.builtin.copy:
+        src: files/backup-health.py
+        dest: "{{ backup_health_script }}"
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+
+    - name: Look up the cron jobs
+      tags: [cron]
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - cronjob.query
+          - '{{ [["description", "=", item.description]] | to_json }}'
+      loop: "{{ backup_health_cron_jobs }}"
+      loop_control:
+        label: "{{ item.description }}"
+      register: backup_health_query
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse to guess between duplicate cron jobs
+      tags: [cron]
+      ansible.builtin.assert:
+        that: (item.stdout | from_json | length) <= 1
+        fail_msg: >-
+          {{ item.stdout | from_json | length }} cron jobs are named
+          "{{ item.item.description }}". Remove the extras by hand first.
+        quiet: true
+      loop: "{{ backup_health_query.results }}"
+      loop_control:
+        label: "{{ item.item.description }}"
+
+    - name: Create missing cron jobs
+      tags: [cron]
+      vars:
+        wanted: "{{ item.item | combine({'user': 'root', 'stdout': true, 'stderr': false, 'enabled': true}) }}"
+      ansible.builtin.command:
+        argv: [midclt, call, cronjob.create, "{{ wanted | to_json }}"]
+      loop: "{{ backup_health_query.results }}"
+      loop_control:
+        label: "{{ item.item.description }}"
+      when: item.stdout | from_json | length == 0
+
+    - name: Update cron jobs that drifted
+      tags: [cron]
+      vars:
+        wanted: "{{ item.item | combine({'user': 'root', 'stdout': true, 'stderr': false, 'enabled': true}) }}"
+        existing: "{{ (item.stdout | from_json)[0] | default({}) }}"
+        current: "{{ existing | dict2items | selectattr('key', 'in', wanted.keys() | list) | items2dict }}"
+      ansible.builtin.command:
+        argv: [midclt, call, cronjob.update, "{{ existing.id }}", "{{ wanted | to_json }}"]
+      loop: "{{ backup_health_query.results }}"
+      loop_control:
+        label: "{{ item.item.description }}"
+      when:
+        - item.stdout | from_json | length == 1
+        - current != wanted

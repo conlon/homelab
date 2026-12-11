@@ -16,6 +16,8 @@ the REST API, which TrueNAS has deprecated.
 | `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
 | `fan-curve.yml` | PR4100 fan curve: script plus its cron job, on hosts that set `truenas_fan_curve_dir` |
 | `files/pr4100-fan-curve.py` | The fan curve script |
+| `backup-health.yml` | Backup-box monitoring: metrics script plus its cron jobs, and scheduled SMART self-tests |
+| `files/backup-health.py` | Replica freshness, replication task state and SMART health, as node-exporter textfile metrics |
 | `node-exporter.yml` | The node-exporter custom app (compose) with TLS and basic auth on `/metrics` |
 
 Addresses, ports, users and dataset names never appear in plaintext in this repo.
@@ -86,6 +88,37 @@ ansible-playbook fan-curve.yml -l truenas_bak -K
 `--tags cron` limits a run to the cron job, which needs no sudo. The job is
 matched by its description, so a hand-made job with the same description is
 adopted rather than duplicated.
+
+## Backup health
+
+`files/backup-health.py` runs every 15 minutes as root on the backup box and writes
+`backup-health.prom` into the same textfile directory the fan curve uses:
+
+- **Replica freshness:** for each dataset holding pulled snapshots
+  (`auto-daily/weekly/monthly-*`), the newest snapshot's creation time and the
+  snapshot count.
+- **Replication tasks:** each task's state (`FINISHED`, `RUNNING`, `ERROR`…),
+  whether it is enabled and scheduled, and when it last ran.
+- **SMART** for every SATA disk: the overall verdict, the sector counters that
+  predict failure, and the latest self-test's result and age.
+
+Each collector reports `backup_health_collector_ok`, so one failing doesn't hide
+the others. The alert rules are in
+`fluxcd/clusters/pi/prometheus/prometheusrule-backup-health.yaml`. The main one is
+`BackupReplicaStale`: no new snapshot for 36h on any replica, which catches every
+way a nightly pull can stop.
+
+TrueNAS 25.10 has no SMART test scheduler, so the same playbook adds cron jobs
+that run `backup-health.py --start-test short` (weekly) and `--start-test long`
+(monthly).
+
+```sh
+ansible-playbook backup-health.yml -l truenas_bak --check --diff -K
+ansible-playbook backup-health.yml -l truenas_bak -K
+```
+
+Run the script by hand with `--stdout` to print the metrics instead of writing
+them (as non-root, the SMART collector reports failure).
 
 ## Access
 

@@ -1,0 +1,91 @@
+---
+# journald policy for the Raspberry Pi nodes: one explicit drop-in on every Pi, so
+# the log storage mode and size no longer depend on which OS release or package
+# defaults a node happens to have.
+#
+#   * Storage: persistent (survives reboots) by default. Hosts listed in
+#     `journald_volatile_hosts` keep the journal in RAM only (the Raspberry Pi OS
+#     default on Debian 13), to spare the drives they boot from: USB flash on k1
+#     and k2, and on k3 an SSD that fails SMART (0% spare blocks). Take k3 off the
+#     list once its drive is replaced.
+#   * Size: capped, so reading or vacuuming the journal stays cheap. An uncapped
+#     4G journal on k0's disk turned one `journalctl --since` scan into hours of
+#     saturated I/O that took the node (an etcd member) out of the cluster.
+#
+# The drop-in sorts after the Raspberry Pi OS one
+# (/usr/lib/systemd/journald.conf.d/40-rpi-volatile-storage.conf) and overrides it.
+#
+# Restarting journald applies the cap, and a lower cap deletes the oldest journal
+# files beyond it, permanently. Runs one node at a time, k0 (a control-plane and
+# etcd node) last:
+#   ansible-playbook journald.yml --check --diff
+#   ansible-playbook journald.yml --limit k5      # one node first
+#   ansible-playbook journald.yml
+- name: journald policy
+  hosts: pi
+  become: true
+  gather_facts: false
+  serial: 1
+  order: reverse_inventory
+  vars:
+    journald_system_max_use: 1G       # persistent journal cap (/var/log/journal)
+    journald_runtime_max_use: 128M    # in-RAM journal cap (/run/log/journal)
+    journald_volatile_hosts: [k1, k2, k3] # failing or flash boot drives: keep the journal in RAM
+    journald_storage: "{{ 'volatile' if inventory_hostname in journald_volatile_hosts else 'persistent' }}"
+  tasks:
+    - name: journald drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: journald drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/50-homelab.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by ansible/host-config/journald.yml
+          [Journal]
+          Storage={{ journald_storage }}
+          SystemMaxUse={{ journald_system_max_use }}
+          RuntimeMaxUse={{ journald_runtime_max_use }}
+      notify: Restart journald
+
+    - name: Apply now, before moving to the next node
+      ansible.builtin.meta: flush_handlers
+
+    - name: journald is running
+      ansible.builtin.command: systemctl is-active systemd-journald
+      changed_when: false
+      check_mode: false
+
+    # du, not `journalctl --disk-usage`: the latter opens every journal file and took
+    # over 20s on k0's disk. Informational only.
+    - name: Journal size after the change
+      ansible.builtin.shell: timeout 20 du -sh /var/log/journal /run/log/journal 2>/dev/null | tr '\t\n' ' '
+      register: journald_usage
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Show journal size
+      ansible.builtin.debug:
+        msg: "{{ journald_storage }}: {{ journald_usage.stdout }}"
+
+    # Servers run k3s.service; agents here run k3s-node.service (k3s-agent elsewhere).
+    - name: k3s still running on this node
+      ansible.builtin.command: systemctl is-active k3s k3s-node k3s-agent
+      register: journald_k3s
+      changed_when: false
+      check_mode: false
+      failed_when: "'active' not in journald_k3s.stdout_lines"
+
+  handlers:
+    - name: Restart journald
+      ansible.builtin.systemd:
+        name: systemd-journald
+        state: restarted
