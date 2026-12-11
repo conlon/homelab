@@ -179,3 +179,10 @@ spec:
           enabled: true
           name: prometheus-additional-scrape-configs
           key: scrape-configs.yaml
+        # Basic-auth password and the pinned per-host TLS certificates for those
+        # targets (node-exporter serves /metrics over TLS with basic auth; see
+        # ansible/host-config custom_configs node-exporter.yml and
+        # ansible/truenas/node-exporter.yml). Mounted at
+        # /etc/prometheus/secrets/node-exporter-scrape-auth/.
+        secrets:
+          - node-exporter-scrape-auth

@@ -18,3 +18,4 @@ resources:
   - alertmanager-discord-secret.sops.yaml
   - grafana-arr-api-keys-secret.sops.yaml
   - additional-scrape-configs-secret.sops.yaml
+  - node-exporter-scrape-auth-secret.sops.yaml
