@@ -7,6 +7,7 @@ truenas_snapshot_datasets:
     - ENC[AES256_GCM,data:4iAJlgIW4yafpmU0N5gCWnU+,iv:mxEuRh21/l7e9cY+bi2GnBz5f3cpgCWXia5mcbG/dDo=,tag:AaYa1qE/9gOLetnz/8r+pg==,type:str]
     - ENC[AES256_GCM,data:G1cH2nJor5KIjg==,iv:O6WiIDwpPEJ9fkwhqgQMrZdmtp5rgHyCj4uB/azOn+g=,tag:9oTxaa9loPS74+nvwuKBYw==,type:str]
     - ENC[AES256_GCM,data:JELQTCpFAkqfUQ==,iv:Bi/PYMyHusJ8U2Yv/YCp9J77KghIUpZKfoKvNdbYCUg=,tag:zqhx+8z//XGB82m+fiUE8Q==,type:str]
+    - ENC[AES256_GCM,data:TlHowJZYQiamjZFwfq9hY8dd,iv:OcwTBbYi0hxAVeiPIOfpncxFA9JvvjOdyp28Nm+EEzM=,tag:8TDa+rkTReXsWQLHSC8YCg==,type:str]
 sops:
     age:
         - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
@@ -18,8 +19,8 @@ sops:
             bWExcEZkVHNBN1Q2MFI4cmNoRFp0TG8KcRFpbgFWIU/vfIw3ZTjK8CixtRUHBVU/
             auwysQVFanU25fjjeiHGKIphgAe1YbnRHX1YoCtsJST6tXNM6O/azg==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-10T22:32:58Z"
-    mac: ENC[AES256_GCM,data:uJUxO3ROyrZVB2mDHAoF4M8lgMo116Yz6cfARSwR4g3nUvzgKsykBIV7PsHl49lKZnHsx5p1RXX+WJWjSEgVokGhrcNEgWCDn3LmmFkF+Qf+a8jGUvYAc48K0r7hfoENSYBd7IYtdfIcND4yt4PygAkmZXjFhVD8gUrkH0omuB0=,iv:lJDa2xVHCNc7HU7xszvNsXWY4ayLRfrIH3RRZfgxoeE=,tag:c6zNsq7XItELHyvqxUZSVw==,type:str]
+    lastmodified: "2026-12-11T18:04:26Z"
+    mac: ENC[AES256_GCM,data:YQTsxftwUEUAstREZVFAk3DM8M0U4LRKsttGT9LFMaV6z0uQmtKH+/k6od+nbBjJ6W4zebElDjMQHVKVZjYsKr78GaqgzbU81dC26aqq6+m28cvtKcenz5An34D4l2TU7ceN89dmg/L5DDcH9JELVzt0EzHPnSVdFRLogbWB21w=,iv:iCFrWDCK6XaGr8XAxg2ddO8tbZrV2IBg2oskySDsFAE=,tag:KuWcAq2HTiF0oYOQUjIsng==,type:str]
     pgp:
         - created_at: "2026-12-06T19:22:53Z"
           enc: |-
