@@ -16,6 +16,8 @@ the REST API, which TrueNAS has deprecated.
 | `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
 | `fan-curve.yml` | PR4100 fan curve: script plus its cron job, on hosts that set `truenas_fan_curve_dir` |
 | `files/pr4100-fan-curve.py` | The fan curve script |
+| `front-panel.yml` | PR4100 front panel: LCD status screens and buttons, plus the cron job that keeps it running |
+| `files/pr4100-panel.py` | The front panel daemon |
 | `backup-health.yml` | Backup-box monitoring: metrics script plus its cron jobs, and scheduled SMART self-tests |
 | `files/backup-health.py` | Replica freshness, replication task state and SMART health, as node-exporter textfile metrics |
 | `node-exporter.yml` | The node-exporter custom app (compose) with TLS and basic auth on `/metrics` |
@@ -88,6 +90,48 @@ ansible-playbook fan-curve.yml -l truenas_bak -K
 `--tags cron` limits a run to the cron job, which needs no sudo. The job is
 matched by its description, so a hand-made job with the same description is
 adopted rather than duplicated.
+
+## PR4100 front panel
+
+Under WD OS the two buttons beside the LCD cycled through status screens. TrueNAS
+doesn't drive the panel, so it shows the controller's "Welcome" text.
+`files/pr4100-panel.py` brings it back. Up and down cycle through:
+
+| Screen | Line 1 | Line 2 |
+| -- | -- | -- |
+| Backups | pull tasks enabled and `FINISHED` (e.g. `Backups 7/7 OK`) | age of the stalest replica's newest snapshot, `STALE` past 36h |
+| Host | hostname | IPv4 address |
+| Pool | `Local data 1.30TB`: data that lives on this box (the datasets in `truenas_panel_local_datasets`), not replicas. Replaced by `!Pool DEGRADED` or `!Pool 82% full` when the pool is unhealthy or 80%+ full | everything used out of usable space, e.g. `6.93 of 23.1TB` |
+| Cooling | hottest disk | fan duty and rpm |
+| Uptime | uptime | load average |
+
+A screen with a problem starts with `!`, and after two minutes without a press the
+panel returns to the first problem screen (or Backups if all is well). The backlight
+comes on with a press and dims after a minute. On shutdown it shows "Shutting down".
+
+It reads the files the fan curve and backup-health already write, plus `zpool`/`zfs
+list`; it makes no network calls and doesn't use the middleware. The panel and the
+fan share one controller on one serial port, so both take the lock
+`/run/pr4100-pmc.lock` around each exchange. If the lock is ever stuck, the fan curve
+waits 10 seconds and then goes ahead anyway.
+
+A root cron job runs `pr4100-panel.py --daemon` every minute. It exits immediately
+while an instance is running, so it only starts the panel after a boot or a crash.
+
+The button codes (`ISR` replies `20…` for up and `40…` for down) come from community
+scripts. Check them once with `--probe`, which prints raw replies for 30 seconds while
+you press the buttons. Stop the daemon first (`sudo kill $(cat /run/pr4100-panel.pid)`);
+cron restarts it within a minute. `--once` prints every screen to stdout without
+touching the serial port.
+
+Deploy the fan curve first (it gained the lock), then the panel:
+
+```sh
+ansible-playbook fan-curve.yml -l truenas_bak --check --diff -K
+ansible-playbook fan-curve.yml -l truenas_bak -K
+ansible-playbook front-panel.yml -l truenas_bak --check --diff -K
+ansible-playbook front-panel.yml -l truenas_bak -K
+```
 
 ## Backup health
 
