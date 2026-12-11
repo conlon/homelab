@@ -1,0 +1,107 @@
+---
+# PR4100 front panel: deploys files/pr4100-panel.py (LCD status screens, up/down
+# buttons, backlight) and the every-minute root cron job that keeps it running.
+# Applies only to hosts that define `truenas_fan_curve_dir` (the same root-only script
+# directory the fan curve and backup-health use). Other hosts are skipped.
+#
+# The panel shares the PMC serial port with the fan curve through a lock, so deploy
+# the fan curve with the lock first (fan-curve.yml), then this:
+#   ansible-playbook fan-curve.yml -l truenas_bak --check --diff -K
+#   ansible-playbook fan-curve.yml -l truenas_bak -K
+#   ansible-playbook front-panel.yml -l truenas_bak --check --diff -K
+#   ansible-playbook front-panel.yml -l truenas_bak -K
+#
+# The cron job runs the script with --daemon every minute: it exits at once while an
+# instance is running, so it only (re)starts the panel after a boot or a crash. When the
+# script changes, the running instance is stopped and the next minute starts the new one.
+- name: PR4100 front panel
+  hosts: truenas_servers
+  gather_facts: false
+  vars:
+    panel_script: "{{ truenas_fan_curve_dir }}/pr4100-panel.py"
+    panel_metrics_dir: "{{ truenas_fan_curve_dir }}/metrics"
+    panel_description: PR4100 front panel
+    panel_cron:
+      user: root
+      command: >-
+        TEXTFILE_DIR={{ panel_metrics_dir }}
+        /usr/bin/python3 {{ panel_script }} --daemon
+      description: "{{ panel_description }}"
+      schedule: {minute: "*", hour: "*", dom: "*", month: "*", dow: "*"}
+      stdout: true
+      stderr: false   # mail stderr (a crash on start)
+      enabled: true
+  tasks:
+    - name: Skip hosts without the admin script directory
+      ansible.builtin.meta: end_host
+      when: truenas_fan_curve_dir is not defined
+      tags: [always]
+
+    - name: Front panel script (root-owned; root runs it)
+      tags: [files]
+      ansible.builtin.copy:
+        src: files/pr4100-panel.py
+        dest: "{{ panel_script }}"
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+      notify: Stop the running panel
+
+    - name: Look up the cron job
+      tags: [cron]
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - cronjob.query
+          - '{{ [["description", "=", panel_description]] | to_json }}'
+      register: panel_query
+      changed_when: false
+      check_mode: false
+
+    - name: Parse the lookup
+      tags: [cron]
+      ansible.builtin.set_fact:
+        panel_existing: "{{ panel_query.stdout | from_json }}"
+
+    - name: Refuse to guess between duplicate cron jobs
+      tags: [cron]
+      ansible.builtin.assert:
+        that: panel_existing | length <= 1
+        fail_msg: >-
+          {{ panel_existing | length }} cron jobs are named
+          "{{ panel_description }}". Remove the extras by hand first.
+        quiet: true
+
+    - name: Create the cron job
+      tags: [cron]
+      ansible.builtin.command:
+        argv: [midclt, call, cronjob.create, "{{ panel_cron | to_json }}"]
+      when: panel_existing | length == 0
+
+    - name: Update the cron job if it drifted
+      tags: [cron]
+      vars:
+        current: "{{ panel_existing[0] | dict2items | selectattr('key', 'in', panel_cron.keys() | list) | items2dict }}"
+      ansible.builtin.command:
+        argv:
+          - midclt
+          - call
+          - cronjob.update
+          - "{{ panel_existing[0].id }}"
+          - "{{ panel_cron | to_json }}"
+      when:
+        - panel_existing | length == 1
+        - current != panel_cron
+
+  handlers:
+    # SIGTERM: the panel shows "Shutting down" and exits; cron starts the new
+    # version within a minute. Nothing to stop on a first deploy.
+    - name: Stop the running panel
+      ansible.builtin.shell: |
+        if [ -s /run/pr4100-panel.pid ]; then
+          kill "$(cat /run/pr4100-panel.pid)" 2>/dev/null || true
+        fi
+      become: true
+      changed_when: true

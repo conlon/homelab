@@ -20,10 +20,13 @@ PMC protocol (verified on this box 2026-12-07): 9600 8N1, commands end in CR, re
 are KEY=VALUE terminated by "\\n\\r". FAN=NN is hex percent (64 = 100%) and replies ACK;
 a bare FAN returns the current setting; RPM and TMP reply in hex. VER returns ERR. Modeled on prox0's hdd-fan-curve.py (ansible/host-config).
 """
-import glob, os, select, sys, termios, time
+import fcntl, glob, os, select, sys, termios, time
 
 DEV = "/dev/ttyS2"
 STATE_PATH = "/run/pr4100-fan-curve.step"
+# Shared with pr4100-panel.py (LCD/buttons) so the two never interleave on the port.
+PMC_LOCK = "/run/pr4100-pmc.lock"
+LOCK_WAIT_S = 10
 TEXTFILE_DIR = os.environ.get("TEXTFILE_DIR", "")   # optional: node-exporter textfile dir
 
 # (step-up threshold on the hottest disk in °C, duty %). Steps DOWN only once the
@@ -50,6 +53,22 @@ def open_port():
     termios.tcsetattr(fd, termios.TCSANOW, a)
     termios.tcflush(fd, termios.TCIOFLUSH)
     return fd
+
+
+def pmc_lock():
+    """Take the shared PMC lock. If the panel somehow holds it for LOCK_WAIT_S, go
+    ahead without it: setting the fan matters more than a garbled LCD reply."""
+    fd = os.open(PMC_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+    end = time.monotonic() + LOCK_WAIT_S
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            if time.monotonic() > end:
+                print("PMC lock busy; continuing without it", file=sys.stderr)
+                return fd
+            time.sleep(0.05)
 
 
 def ask(fd, cmd, timeout=1.0):
@@ -144,6 +163,7 @@ def main():
     cores = hwmon_temps("coretemp")
     cpu = max(cores.values()) if cores else None
 
+    lock = pmc_lock()
     fd = open_port()
     try:
         board = hexval(ask(fd, "TMP"))
@@ -174,6 +194,7 @@ def main():
             fh.write(str(step))
     finally:
         os.close(fd)
+        os.close(lock)  # releases the flock
 
     write_metrics(disks, board, cpu, rpm, duty, reason)
     hottest = max(disks.values()) if disks else None
