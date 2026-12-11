@@ -34,6 +34,9 @@ DEV = "/dev/ttyS2"
 PMC_LOCK = "/run/pr4100-pmc.lock"
 PID_LOCK = "/run/pr4100-panel.pid"
 TEXTFILE_DIR = os.environ.get("TEXTFILE_DIR", "")
+# Comma-separated datasets that hold this box's own users' data (not replicas),
+# shown as "Local data" on the pool screen.
+LOCAL_DATASETS = [d for d in os.environ.get("LOCAL_DATASETS", "").split(",") if d]
 WIDTH = 16
 POLL_S = 0.25          # button poll interval
 REFRESH_S = 10         # redraw the current screen this often
@@ -160,21 +163,50 @@ def screen_host():
     return False, (socket.gethostname().split(".")[0], ip)
 
 
+def size(n):
+    """Bytes to a short decimal size: 850GB, 1.30TB, 6.93TB, 23.1TB."""
+    if n < 1e12:
+        return f"{n / 1e9:.0f}GB"
+    tb = n / 1e12
+    return f"{tb:.2f}TB" if tb < 10 else f"{tb:.1f}TB"
+
+
+def zfs_used_avail(datasets):
+    res = subprocess.run(["zfs", "list", "-H", "-p", "-o", "used,avail", *datasets],
+                         capture_output=True, text=True, timeout=10)
+    if res.returncode != 0:
+        raise ValueError(res.stderr.strip())
+    return [tuple(int(x) for x in line.split()) for line in res.stdout.splitlines()]
+
+
 def screen_pool():
+    """Line 1: space used by the datasets that live on this box for local users
+    (LOCAL_DATASETS), the part that isn't a replica. Line 2: everything used out of
+    the pool's usable space. Pool health and fill only take over line 1 when wrong."""
     try:
         res = subprocess.run(["zpool", "list", "-H", "-o", "name,health"],
                              capture_output=True, text=True, timeout=10)
         pools = [l.split("\t") for l in res.stdout.splitlines() if not l.startswith("boot-pool")]
         name, health = pools[0]
         # Usable space (after parity), as the TrueNAS UI shows it, not raw disk size.
-        res = subprocess.run(["zfs", "list", "-H", "-p", "-o", "used,avail", name],
-                             capture_output=True, text=True, timeout=10)
-        used, avail = (int(x) for x in res.stdout.split())
+        (used, avail), = zfs_used_avail([name])
     except (OSError, subprocess.SubprocessError, IndexError, ValueError):
         return True, ("! Pool", "no data")
-    pct = round(100 * used / (used + avail))
-    bad = health != "ONLINE" or pct >= 80
-    return bad, (f"{'!' if bad else ''}{name} {health}", f"{pct}% of {(used + avail) / 1e12:.1f}TB")
+    total = used + avail
+    pct = round(100 * used / total)
+    u, t = size(used), size(total)
+    line2 = f"{u[:-2] if u[-2:] == t[-2:] else u} of {t}"  # "6.93 of 23.1TB"
+    if health != "ONLINE":
+        return True, (f"!Pool {health}", line2)
+    if pct >= 80:
+        return True, (f"!Pool {pct}% full", line2)
+    if not LOCAL_DATASETS:
+        return False, ("Local data none", line2)
+    try:
+        local = sum(u for u, _ in zfs_used_avail(LOCAL_DATASETS))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return True, ("!Local data ?", line2)
+    return False, (f"Local data {size(local)}", line2)
 
 
 def screen_cooling():

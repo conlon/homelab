@@ -101,7 +101,7 @@ doesn't drive the panel, so it shows the controller's "Welcome" text.
 | -- | -- | -- |
 | Backups | pull tasks enabled and `FINISHED` (e.g. `Backups 7/7 OK`) | age of the stalest replica's newest snapshot, `STALE` past 36h |
 | Host | hostname | IPv4 address |
-| Pool | pool name and health | used % of usable space |
+| Pool | `Local data 1.30TB`: data that lives on this box (the datasets in `truenas_panel_local_datasets`), not replicas. Replaced by `!Pool DEGRADED` or `!Pool 82% full` when the pool is unhealthy or 80%+ full | everything used out of usable space, e.g. `6.93 of 23.1TB` |
 | Cooling | hottest disk | fan duty and rpm |
 | Uptime | uptime | load average |
 

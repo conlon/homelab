@@ -1,6 +1,8 @@
 ---
 # PR4100 front panel: deploys files/pr4100-panel.py (LCD status screens, up/down
 # buttons, backlight) and the every-minute root cron job that keeps it running.
+# The pool screen's "Local data" line sums the datasets in the optional encrypted host
+# var `truenas_panel_local_datasets` (data that lives on this box, not replicas).
 # Applies only to hosts that define `truenas_fan_curve_dir` (the same root-only script
 # directory the fan curve and backup-health use). Other hosts are skipped.
 #
@@ -25,6 +27,7 @@
       user: root
       command: >-
         TEXTFILE_DIR={{ panel_metrics_dir }}
+        LOCAL_DATASETS={{ truenas_panel_local_datasets | default([]) | join(',') }}
         /usr/bin/python3 {{ panel_script }} --daemon
       description: "{{ panel_description }}"
       schedule: {minute: "*", hour: "*", dom: "*", month: "*", dow: "*"}
