@@ -4,8 +4,10 @@
 # defaults a node happens to have.
 #
 #   * Storage: persistent (survives reboots) by default. Hosts listed in
-#     `journald_volatile_hosts` keep the journal in RAM only, to spare the flash
-#     drives they boot from (the Raspberry Pi OS default on Debian 13).
+#     `journald_volatile_hosts` keep the journal in RAM only (the Raspberry Pi OS
+#     default on Debian 13), to spare the drives they boot from: USB flash on k1
+#     and k2, and on k3 an SSD that fails SMART (0% spare blocks). Take k3 off the
+#     list once its drive is replaced.
 #   * Size: capped, so reading or vacuuming the journal stays cheap. An uncapped
 #     4G journal on k0's disk turned one `journalctl --since` scan into hours of
 #     saturated I/O that took the node (an etcd member) out of the cluster.
@@ -28,7 +30,7 @@
   vars:
     journald_system_max_use: 1G       # persistent journal cap (/var/log/journal)
     journald_runtime_max_use: 128M    # in-RAM journal cap (/run/log/journal)
-    journald_volatile_hosts: [k1, k2] # USB flash boot drives: keep the journal in RAM
+    journald_volatile_hosts: [k1, k2, k3] # failing or flash boot drives: keep the journal in RAM
     journald_storage: "{{ 'volatile' if inventory_hostname in journald_volatile_hosts else 'persistent' }}"
   tasks:
     - name: journald drop-in directory
