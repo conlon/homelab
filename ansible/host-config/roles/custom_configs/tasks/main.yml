@@ -30,18 +30,38 @@
     line: "source {{ ansible_facts['env']['HOME'] }}/.bash_aliases"
 
 # https://connect.resilio.com/hc/en-us/articles/360011329820-Agent-run-out-of-system-notify-watchers
-# Resilio holds one inotify watch per synced directory; the tree passed 34k dirs
-# and exhausted the old 32768 limit, dropping it to periodic-rescan mode. 524288
-# gives ~15x headroom (~0.5GB kernel memory worst case, negligible on these nodes).
+# Resilio holds one inotify watch per synced directory. The limit is per uid per node,
+# so every container running as Resilio's uid on that node shares it. Measured
+# 2026-12-11 on n2: Resilio held exactly 32768 (pinned at the old cap; its tree is ~34k
+# dirs) and everything else on the node about 500 in total. 65536 gives ~2x headroom.
+# Same value on every k8s node, since the scheduler may put Resilio on any of them. If
+# Resilio again reports "run out of system notify watchers", its tree has outgrown this:
+# raise it here.
+#
+# An older version of this task wrote 32768 to /etc/sysctl.conf. At boot that file is
+# applied after 99-homelab.conf (as /etc/sysctl.d/99-sysctl.conf, and "s" sorts after
+# "h"), so it silently undid the raise on every reboot. Remove it.
+- name: Remove the stale inotify watch limit from /etc/sysctl.conf
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^\s*fs\.inotify\.max_user_watches\s*='
+    state: absent
+  when:
+    - "'k8s' in group_names"
+  become: yes
+  tags: [inotify]
+
 - name: Increase max_user_watches (for resilio sync). Default is 8192
   ansible.posix.sysctl:
     name: fs.inotify.max_user_watches
-    value: '524288'
+    value: '65536'
     sysctl_file: /etc/sysctl.d/99-homelab.conf
+    sysctl_set: yes   # also set the live value, not only the file
     reload: yes
   when:
-    - "'worker' in group_names"
+    - "'k8s' in group_names"
   become: yes
+  tags: [inotify]
 
 # - name: Include WOL tasks
 #   ansible.builtin.include_tasks: wol.yml
