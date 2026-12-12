@@ -91,9 +91,12 @@ spec:
             - name: photos
               mountPath: /photos
             # Runs at container start (linuxserver custom init) and adds Resilio's
-            # user to a gid-3005 group. See the ConfigMap for why.
+            # user to a gid-3005 group. See the ConfigMap for why. Mounted as a
+            # single file: a ConfigMap volume's own directory shows as mode 777,
+            # which trips linuxserver's "writable by others" warning.
             - name: custom-init
-              mountPath: /custom-cont-init.d
+              mountPath: /custom-cont-init.d/10-photos-group
+              subPath: 10-photos-group
               readOnly: true
       volumes:
         - name: sync-storage
