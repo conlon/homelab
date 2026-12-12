@@ -57,6 +57,11 @@ ansible-playbook snapshot-tasks.yml -l truenas -e dataset=<pool/dataset>
 - **Known limitation:** when the module *updates* an existing task's schedule,
   it sends only the changed schedule fields. Review the `--check` output and
   confirm the task in the UI after any schedule change.
+- **Pull replication needs a manual step.** The backup box pulls as a non-root
+  user, which needs send permission on each new source dataset. The playbook
+  doesn't grant it (it needs root). Run this once per dataset on the source, or
+  the first pull fails with `permission denied`:
+  `sudo zfs allow -u <pull-user> send <pool/dataset>`
 
 ## PR4100 fan curve
 
