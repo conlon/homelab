@@ -84,9 +84,20 @@ spec:
             - name: sync-storage
               mountPath: /config
               subPath: storage/config
+            # The photos dataset (Pictures and the immich libraries), for sharing
+            # folders from it in Resilio. Its export maps every client to the
+            # `photos` user, so anything Resilio writes here is owned like the rest
+            # of the dataset. Add folders under /photos in the Resilio UI.
+            - name: photos
+              mountPath: /photos
       volumes:
         - name: sync-storage
           nfs:
             server: 192.168.86.11
             path: /mnt/nas/sync
+            readOnly: false
+        - name: photos
+          nfs:
+            server: 192.168.86.11
+            path: /mnt/nas/photos
             readOnly: false
