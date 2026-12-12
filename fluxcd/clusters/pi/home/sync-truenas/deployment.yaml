@@ -84,16 +84,11 @@ spec:
             - name: sync-storage
               mountPath: /config
               subPath: storage/config
-            # The photos dataset (Pictures and the immich libraries), for sharing
-            # folders from it in Resilio. Its export maps every client to the
-            # `photos` user, so anything Resilio writes here is owned like the rest
-            # of the dataset. Add folders under /photos in the Resilio UI.
+            # The image's web UI only allows folders below /sync, and whitelists
+            # /sync/mounted_folders for extra mounts.
             - name: photos
-              mountPath: /photos
-            # Runs at container start (linuxserver custom init) and adds Resilio's
-            # user to a gid-3005 group. See the ConfigMap for why. Mounted as a
-            # single file: a ConfigMap volume's own directory shows as mode 777,
-            # which trips linuxserver's "writable by others" warning.
+              mountPath: /sync/mounted_folders/photos
+            # linuxserver custom init script; see the ConfigMap.
             - name: custom-init
               mountPath: /custom-cont-init.d/10-photos-group
               subPath: 10-photos-group
