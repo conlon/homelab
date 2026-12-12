@@ -1,11 +1,6 @@
 ---
-# Resilio refuses folders it thinks it can't access, and it decides that from the
-# owner, group and mode bits it sees, before trying anything. The photos dataset
-# shows as 3005:3005 with mode 770, so Resilio (user abc, uid 3000) rejected it,
-# even though the NFS export maps every client to the photos user and the server
-# allows the access. Adding abc to a gid-3005 group inside the container makes
-# Resilio's own check pass. The NAS ignores client groups (all_squash), so this
-# grants nothing on the server side.
+# Adds the container user to gid 3005 at start, so Resilio's own permission
+# check passes on folders owned by that group.
 apiVersion: v1
 kind: ConfigMap
 metadata:
