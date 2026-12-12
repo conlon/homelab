@@ -1,0 +1,19 @@
+---
+# Resilio refuses folders it thinks it can't access, and it decides that from the
+# owner, group and mode bits it sees, before trying anything. The photos dataset
+# shows as 3005:3005 with mode 770, so Resilio (user abc, uid 3000) rejected it,
+# even though the NFS export maps every client to the photos user and the server
+# allows the access. Adding abc to a gid-3005 group inside the container makes
+# Resilio's own check pass. The NAS ignores client groups (all_squash), so this
+# grants nothing on the server side.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sync-truenas-custom-init
+  namespace: home
+data:
+  10-photos-group: |
+    #!/bin/bash
+    getent group 3005 >/dev/null || groupadd -g 3005 photos
+    usermod -aG "$(getent group 3005 | cut -d: -f1)" abc
+    echo "custom-init: abc groups: $(id -Gn abc)"
