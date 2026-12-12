@@ -90,6 +90,11 @@ spec:
             # of the dataset. Add folders under /photos in the Resilio UI.
             - name: photos
               mountPath: /photos
+            # Runs at container start (linuxserver custom init) and adds Resilio's
+            # user to a gid-3005 group. See the ConfigMap for why.
+            - name: custom-init
+              mountPath: /custom-cont-init.d
+              readOnly: true
       volumes:
         - name: sync-storage
           nfs:
@@ -101,3 +106,7 @@ spec:
             server: 192.168.86.11
             path: /mnt/nas/photos
             readOnly: false
+        - name: custom-init
+          configMap:
+            name: sync-truenas-custom-init
+            defaultMode: 0755
