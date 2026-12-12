@@ -84,18 +84,20 @@ spec:
             - name: sync-storage
               mountPath: /config
               subPath: storage/config
-            # The photos dataset (Camera and the immich libraries), for sharing
-            # folders from it in Resilio. Its export maps every client to the
-            # `photos` user, so anything Resilio writes here is owned like the rest
-            # of the dataset.
+            # The Camera folder of the photos dataset, shared in Resilio. Only Camera
+            # is mounted, not the whole dataset, so Resilio can't reach the immich
+            # libraries next to it; mount further folders the same way if needed.
+            # The export maps every client to the `photos` user, so anything Resilio
+            # writes here is owned like the rest of the dataset.
             # Mounted under /sync/mounted_folders because the image's sync.conf only
             # lets the web UI add folders below /sync (directory_root, belowroot), and
             # mounted_folders is the path it whitelists for extra mounts. Widening
             # directory_root instead would let the UI share any container path,
             # /config included. The files still live in the photos dataset; only the
-            # two empty mount-point directories exist in the sync dataset.
+            # empty mount-point directories exist in the sync dataset.
             - name: photos
-              mountPath: /sync/mounted_folders/photos
+              mountPath: /sync/mounted_folders/photos/Camera
+              subPath: Camera
             # Runs at container start (linuxserver custom init) and adds Resilio's
             # user to a gid-3005 group. See the ConfigMap for why. Mounted as a
             # single file: a ConfigMap volume's own directory shows as mode 777,
