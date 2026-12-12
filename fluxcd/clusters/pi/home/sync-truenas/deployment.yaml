@@ -88,11 +88,6 @@ spec:
             # /sync/mounted_folders for extra mounts.
             - name: photos
               mountPath: /sync/mounted_folders/photos
-            # linuxserver custom init script; see the ConfigMap.
-            - name: custom-init
-              mountPath: /custom-cont-init.d/10-photos-group
-              subPath: 10-photos-group
-              readOnly: true
       volumes:
         - name: sync-storage
           nfs:
@@ -104,7 +99,3 @@ spec:
             server: 192.168.86.11
             path: /mnt/nas/photos
             readOnly: false
-        - name: custom-init
-          configMap:
-            name: sync-truenas-custom-init
-            defaultMode: 0755
