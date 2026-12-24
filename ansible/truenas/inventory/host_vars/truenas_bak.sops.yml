@@ -1,5 +1,20 @@
-ansible_host: ENC[AES256_GCM,data:ZyygukzTE36zhOkWTg==,iv:azGTGWFLCfcCyW1+CQN19o8oxWouSko1HpkIGMAg2a8=,tag:yqtOlRxJeKkT87dVIFIN7A==,type:str]
+ansible_host: ENC[AES256_GCM,data:ceMvCPWfSXl/bHvWsCtXnVDNOEaPst5vP625vwk=,iv:rtiQFMIBIHE1ronm+0IS/hsjgqt8cu2Ypqz7mnTYWAc=,tag:ZdGFHzLO18LCRbiPuxdP+g==,type:str]
 truenas_fan_curve_dir: ENC[AES256_GCM,data:bLMpoXg3a3zVjGEAS+jiXJOw,iv:qPuHrgdhJCSYjyPKF0FbM26v0QTUg+otugsDxP0ClHA=,tag:chPteNJHumKwpLYchzLbxw==,type:str]
+node_exporter_cert_names:
+    - ENC[AES256_GCM,data:xuaiNYjTKp2ufLTlyCmAj0Mr,iv:wuaYPyAEFNy0MUlUJeozVAtZvpn4pfPn7TcADQzQpwM=,tag:1SEjacpOh7rxtkFy3+Fswg==,type:str]
+    - ENC[AES256_GCM,data:VayaqESFrg09gq0fc1V9kSVK58cV5oWbjXtenr4wOPt1,iv:ab1S1RKDgnocqdHsIJ+5uZmYE+M1BhaX7WFCJzNRTAw=,tag:DSLjuBNmA4l31pEZ20X/TA==,type:str]
+    - ENC[AES256_GCM,data:Gn0AEkGwUHRLfRg=,iv:uuDPLUOeNfVnH4VS0o0/ORasQiCBR9nQx2TQX2UKRJY=,tag:OkQL5jbYKykNu095SvjuTQ==,type:str]
+# Parents' datasets. Full tiers for the machine backups; a short set for the rest
+# while duplicates get sorted (switch them to full afterwards).
+truenas_snapshot_datasets:
+    - ENC[AES256_GCM,data:csw7EPpq78vrxulzXcUjFu5wi8ibZVdutKU4,iv:GdSiQ6+LJrIx8SzcuRzbIjYW670eCcxoVaUu8sKTN4E=,tag:kEoCrRrcqXgE06cVYLFJjw==,type:str]
+    - ENC[AES256_GCM,data:SLZ7+bLM6W6+oakK6imOUxgSQdZQDu0=,iv:8I1kKICMA43vgYZmGaX3F0WEjDGu5n5gJxKDqSsV+IE=,tag:c/b/993QWaQOBU/ux8/fKg==,type:str]
+    - name: ENC[AES256_GCM,data:1J8lFhNnxx6K2Qg=,iv:20JGR7Bvsex4Ch9OoU9JXIZlm5DVWAh0h2l+y7Xd8Vk=,tag:Nh64bcBvMtBstv8e7uIOvw==,type:str]
+      tiers: ENC[AES256_GCM,data:WlWbt3HG9GXI8yQ03kvt0pODg+NKErn2ijSNtg==,iv:i5G7y2B8m/pYYSbX5fUGVh24/ygWwaDUzfgvXoA37Zc=,tag:Ngy1wG/nWMNFpNiinA63vw==,type:str]
+    - name: ENC[AES256_GCM,data:HIk4GfEia5yNOlBMxv4d,iv:vTzyrluiquSq/Pu4NhLN8taUAXWWWAac9QFBxID5moo=,tag:6Cm4KpReNvSH4y7Nb3nH9Q==,type:str]
+      tiers: ENC[AES256_GCM,data:M1HpaXzk3llsXizn/DMbofLFIxl6/CReT3IF3A==,iv:PUGsCi7wwSZjylcKpWPXMWeME5lxflzpsJ2XpquiSTs=,tag:DTk8Z0mnl7eFvG2QamBbAg==,type:str]
+    - name: ENC[AES256_GCM,data:UxP/9ph6Kj3f1J2WeTFkGA==,iv:/h3+QLaWRm42wrJe7TSItTdReAV1jiPVl1RYE1brveE=,tag:owiCZEfAjMlQYHg0iyYe3A==,type:str]
+      tiers: ENC[AES256_GCM,data:PAZyoQoEW1TxeN3a6Elp5IZhhvzy/fani3IrBQ==,iv:JSlsoNkATc+3I8V+egXFPr/VwDoVGNU3TtTe2Dpdy3k=,tag:+YbVZm9Rqn2PjPDjqI1oMQ==,type:str]
 sops:
     age:
         - recipient: age14r59mmdatjfp34tpv29p729r6xusyny2l8wzqpa8l2t3f7nltp0qq27axt
@@ -11,8 +26,8 @@ sops:
             V3JmMWwwZmtUQUcxNmpXWkNTSEY1VGcKTweaWoL475bKBi9t1hi7UythSmIYExpP
             zlgdUuW7WphczufKODxjYRDrzBjdVLP2YY0IqHk62PiIYjTXtLxXsA==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-07T17:26:31Z"
-    mac: ENC[AES256_GCM,data:HLYw2RPh39KruK9MCtTdz+doEFO0OgJxc6yfHeNfn/QvTzwBWVX0tzTBfXMl4ex1UHlq+r8X35iywwdUIMvWp+SxFhFm+U971XHJpFoaqLLUC017lVTKThWf2rEawuPZXkg2yNpXZXYM5P5GcYR8WSRo1a4B8OBeFaUCE2vbMz0=,iv:mJG8Mm0XR/LkdZho6th64FDGMzxgAIZ+zryze6/Uo/Q=,tag:PlcR3e+UAxJIXHsqJCW+xQ==,type:str]
+    lastmodified: "2026-12-24T04:17:18Z"
+    mac: ENC[AES256_GCM,data:R5oSzUfcLqCho6duZztb0+C6nUC8tkcfx0lRgYozbBIiDLNHdG5POzsuaVyMTfo94M+uZLG8mBL+e5JALA5cwhaxYYTTWrN10IbuzEJKNmKPIgUJ+EIaq3pTVnINKwqj/zJuum5mnryX+DQcpmbg3oIrveqpCB0H+KgOHWwnLNY=,iv:luzQpx6lWiCuVnkHd1sO2n8JMZZU9vvhWA372tsI8G4=,tag:5htShkHr+KVch1kUrtQzrw==,type:str]
     pgp:
         - created_at: "2026-12-06T19:22:53Z"
           enc: |-

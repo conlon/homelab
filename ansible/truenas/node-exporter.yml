@@ -2,7 +2,10 @@
 # node-exporter on the backup box: the TrueNAS custom app `node-exporter` (host
 # network, :9100), with /metrics served over TLS and basic auth.
 #   * a self-signed certificate generated on the box (its key never leaves it).
-#     Prometheus pins it as this job's CA.
+#     Prometheus pins it as this job's CA. Its SAN is the host var
+#     `node_exporter_cert_names` (DNS names), or the host's IP when unset. When the
+#     wanted SAN changes, the certificate is regenerated (a --check run can't show
+#     this, since the old file still exists then).
 #   * basic-auth user `prometheus`, bcrypt hash from the encrypted group var
 #     `node_exporter_basic_auth_hash`. The password lives only in the Prometheus
 #     scrape-config Secret.
@@ -59,7 +62,34 @@
         mode: "0750"
       become: true
 
-    - name: Self-signed certificate (created once, 10 years)
+    - name: Wanted certificate SAN
+      ansible.builtin.set_fact:
+        ne_cert_san: >-
+          {{ node_exporter_cert_names | map('regex_replace', '^', 'DNS:') | join(',')
+             if node_exporter_cert_names is defined else 'IP:' ~ ansible_host }}
+
+    - name: Current certificate SAN
+      ansible.builtin.command:
+        argv: [openssl, x509, -noout, -ext, subjectAltName, -in, "{{ ne_web_dir }}/node-exporter.crt"]
+      become: true
+      register: ne_cert_current
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # openssl prints "DNS:a, DNS:b" / "IP Address:x" on the lines after the header.
+    - name: Retire a certificate whose SAN no longer matches
+      ansible.builtin.file:
+        path: "{{ ne_web_dir }}/{{ item }}"
+        state: absent
+      loop: [node-exporter.crt, node-exporter.key]
+      become: true
+      when:
+        - ne_cert_current.rc == 0
+        - (ne_cert_current.stdout_lines[1:] | join(',') | regex_replace('\\s', '')
+            | regex_replace('IPAddress:', 'IP:')) != ne_cert_san
+
+    - name: Self-signed certificate (10 years; regenerated when the SAN changes)
       ansible.builtin.command:
         argv:
           - openssl
@@ -73,7 +103,7 @@
           - -subj
           - "/CN={{ inventory_hostname }}-node-exporter"
           - -addext
-          - "subjectAltName=IP:{{ ansible_host }}"
+          - "subjectAltName={{ ne_cert_san }}"
           - -addext
           - basicConstraints=critical,CA:TRUE
           - -keyout

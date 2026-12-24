@@ -1,6 +1,8 @@
 ---
 # Periodic snapshot tasks on the TrueNAS boxes: every dataset in the host's
 # `truenas_snapshot_datasets` gets one task per tier in `truenas_snapshot_tiers`.
+# An entry can instead be `{name: <pool/dataset>, tiers: <tier-set var name>}`
+# to use another tier set, e.g. truenas_snapshot_tiers_short.
 #
 # Changes go one dataset at a time, so `dataset` is required:
 #   ansible-playbook snapshot-tasks.yml -l truenas -e dataset=<pool/dataset> --check --diff
@@ -13,12 +15,23 @@
 - name: Periodic snapshot tasks
   hosts: truenas_servers
   gather_facts: false
+  vars:
+    # [[dataset, tier], ...] from plain-string or {name, tiers} entries.
+    snapshot_pairs: >-
+      {%- set out = [] -%}
+      {%- for d in truenas_snapshot_datasets -%}
+      {%- set n = d.name if d is mapping else d -%}
+      {%- set ts = lookup('vars', d.tiers) if (d is mapping and d.tiers is defined) else truenas_snapshot_tiers -%}
+      {%- for t in ts -%}{%- set _ = out.append([n, t]) -%}{%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+    snapshot_dataset_names: "{{ snapshot_pairs | map('first') | unique | list }}"
   tasks:
     - name: Require an explicit dataset (or "all")
       ansible.builtin.assert:
         that:
           - dataset is defined
-          - dataset == 'all' or dataset in truenas_snapshot_datasets
+          - dataset == 'all' or dataset in snapshot_dataset_names
         fail_msg: >-
           Pass -e dataset=<one of this host's truenas_snapshot_datasets> or
           -e dataset=all.
@@ -41,7 +54,7 @@
         day: "{{ item.1.day }}"
         month: "*"
         weekday: "{{ item.1.weekday }}"
-      loop: "{{ truenas_snapshot_datasets | product(truenas_snapshot_tiers) | list }}"
+      loop: "{{ snapshot_pairs }}"
       loop_control:
         label: "{{ item.0 }} {{ item.1.prefix }}"
       when: dataset == 'all' or item.0 == dataset
