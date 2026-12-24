@@ -39,5 +39,24 @@ truenas_snapshot_tiers:
     day: "1"
     weekday: "*"
 
+# Short set for data still being sorted: deleted files are pinned for a week at
+# most. Same prefixes and times as above, so moving a dataset to the full set
+# later just extends lifetimes and adds tiers.
+truenas_snapshot_tiers_short:
+  - prefix: auto-daily
+    lifetime_value: 7
+    lifetime_unit: day
+    minute: "30"
+    hour: "4"
+    day: "*"
+    weekday: "*"
+  - prefix: auto-monthly
+    lifetime_value: 1
+    lifetime_unit: month
+    minute: "30"
+    hour: "5"
+    day: "1"
+    weekday: "*"
+
 # Default: no datasets. Hosts opt in through their sops host_vars.
 truenas_snapshot_datasets: []
