@@ -88,3 +88,27 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# DNS — keep *.local names internal
+# ---------------------------------------------------------------------------
+
+data "cloudflare_zone" "fellowfreak" {
+  name = "fellowfreak.dev"
+}
+
+# *.local.fellowfreak.dev is served by internal DNS only. Without a record under
+# `local`, the zone's public `*` wildcard also matches those deeper names, so
+# public AAAA lookups return Cloudflare's addresses. Clients on IPv6 networks then
+# prefer those over the internal IPv4 answer and hit a TLS error. A closer wildcard
+# that holds only a TXT record makes public A/AAAA lookups for *.local return no
+# data. Explicit records (e.g. _acme-challenge) still take precedence.
+resource "cloudflare_record" "local_wildcard_txt" {
+  zone_id = data.cloudflare_zone.fellowfreak.id
+  name    = "*.local"
+  type    = "TXT"
+  content = "\"internal-only\""
+  ttl     = 3600
+  proxied = false
+  comment = "Stops the public * wildcard from answering for *.local (managed by Terraform)"
+}
