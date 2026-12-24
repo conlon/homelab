@@ -93,9 +93,9 @@ spec:
             description: "Disk {{ $labels.serial }} on {{ $labels.host }} has exceeded 55°C for 2m, close to the ~60°C rating. Fans should already be at 100%; if they are, pause heavy I/O (replication, scrub) and check cooling."
 
         # --- Collector / target down -------------------------------------------
-        # prox0/prox1/truenas-bak host node_exporter unreachable. truenas-bak becomes
-        # unreachable from the cluster once it moves offsite, until it is reachable
-        # over Twingate/Tailscale; adjust this rule at the move.
+        # prox0/prox1/truenas-bak host node_exporter unreachable. truenas-bak is
+        # offsite and scraped over the tailnet through a Tailscale egress proxy, so
+        # this also fires when that tunnel is down.
         - alert: HostNodeExporterDown
           expr: up{job=~"prox.-node|truenas-bak-node"} == 0
           for: 5m

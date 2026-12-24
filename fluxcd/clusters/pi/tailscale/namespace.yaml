@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tailscale
+  labels:
+    name: tailscale
+    # Proxy pods need NET_ADMIN to set up their tunnel.
+    pod-security.kubernetes.io/enforce: privileged
