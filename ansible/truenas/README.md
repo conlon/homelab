@@ -16,6 +16,7 @@ the REST API, which TrueNAS has deprecated.
 | `snapshot-tasks.yml` | Periodic snapshot tasks: one per dataset × tier |
 | `fan-curve.yml` | PR4100 fan curve: script plus its cron job, on hosts that set `truenas_fan_curve_dir` |
 | `files/pr4100-fan-curve.py` | The fan curve script |
+| `files/pr4100-fan-steps.py` | Manual fan sweep: rpm and temperatures per duty step |
 | `front-panel.yml` | PR4100 front panel: LCD status screens and buttons, plus the cron job that keeps it running |
 | `files/pr4100-panel.py` | The front panel daemon |
 | `backup-health.yml` | Backup-box monitoring: metrics script plus its cron jobs, and scheduled SMART self-tests |
@@ -73,10 +74,15 @@ the fan from a step table with hysteresis:
 
 | Hottest disk | Fan |
 | -- | -- |
-| ≤ 40°C | 40% |
-| ≤ 43°C | 55% |
-| ≤ 46°C | 75% |
+| ≤ 42°C | 20% |
+| ≤ 44°C | 35% |
+| ≤ 47°C | 60% |
 | above | 100% |
+
+It steps down only once the hottest disk is 2°C below the previous step.
+`files/pr4100-fan-steps.py` is a manual tool for choosing these numbers: run it
+with sudo (pause the fan curve's cron job first) to step the fan through a list
+of duty percents and print rpm and temperatures at each.
 
 It falls back to 100% if a disk temperature is missing, the board or CPU runs
 hot, the fan stalls, or the controller rejects the command. It needs no network,
