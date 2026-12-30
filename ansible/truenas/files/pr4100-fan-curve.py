@@ -3,7 +3,9 @@
 
 Problem: on the PR4100 the case fan is driven by a small microcontroller (the PMC) on
 /dev/ttyS2. WD OS used to drive it; TrueNAS doesn't know it exists. Left alone, the PMC
-holds FAN=50 (80%, ~1980 rpm), which is safe but loud. 100% is ~2220 rpm, 40% ~1050.
+holds FAN=50 (80%), which is safe but loud. The fan is a Noctua NF-A12x25 PWM; it
+tracks duty roughly linearly (100% ~2100 rpm, 40% ~990, 20% ~510) and bottoms out
+around 240 rpm below 10%. files/pr4100-fan-steps.py measures this.
 
 Solution: run this once a minute as root (TrueNAS cron job). It reads the disk
 temperatures from the kernel drivetemp hwmon sensors (no smartctl, no disk wake-ups),
@@ -32,15 +34,15 @@ TEXTFILE_DIR = os.environ.get("TEXTFILE_DIR", "")   # optional: node-exporter te
 # (step-up threshold on the hottest disk in °C, duty %). Steps DOWN only once the
 # hottest disk is STEP_DOWN_MARGIN below the previous threshold.
 STEPS = [
-    (40, 40),    # <=40°C  -> 40% (quiet baseline, chosen by ear 2026-12-07)
-    (43, 55),    # 40-43°C -> 55%
-    (46, 75),    # 43-46°C -> 75%
-    (999, 100),  # >46°C   -> 100%
+    (42, 20),    # <=42°C  -> 20% (~510 rpm; lowest step inside the fan's rated range)
+    (44, 35),    # 42-44°C -> 35%
+    (47, 60),    # 44-47°C -> 60%
+    (999, 100),  # >47°C   -> 100%
 ]
 STEP_DOWN_MARGIN = 2
 BOARD_MAX_C = 50       # PMC board temp override
 CPU_MAX_C = 80         # coretemp override
-MIN_RPM = 400          # below this at >0% duty = stalled/blocked fan
+MIN_RPM = 250          # below this = stalled/blocked fan (about half the 20% step)
 
 
 def open_port():
